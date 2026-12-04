@@ -88,6 +88,16 @@ it('requires the input of a required password rule, and no other', function () {
         ->not->toContain('pin');
 });
 
+it('documents the patterns of a pattern rule on its input, each with its code', function () {
+    expect($this->document['components']['schemas']['StoreArticleRequest']['properties']['slug'])->toEqual([
+        'type' => 'string',
+        'x-rules' => [
+            ['code' => 'slug.characters', 'pattern' => '^[a-z0-9-]+$'],
+            ['code' => 'slug.start', 'pattern' => '^[a-z]'],
+        ],
+    ]);
+});
+
 it('writes the same document every time', function () {
     expect($this->document())->toBe($this->document);
 });

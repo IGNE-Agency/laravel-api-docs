@@ -31,7 +31,7 @@ it('documents the validation error of a request with its inputs, as Laravel list
     expect($this->document['paths']['/fixtures/articles/validated']['post']['responses']['422']['content']['application/json']['schema'])
         ->toBe(['$ref' => '#/components/schemas/StoreArticleValidationError'])
         ->and(array_keys($schema['properties']))->toBe(['message', 'errors'])
-        ->and(array_keys($schema['properties']['errors']['properties']))->toBe(['title', 'rating'])
+        ->and(array_keys($schema['properties']['errors']['properties']))->toBe(['title', 'rating', 'slug'])
         ->and($schema['properties']['errors']['properties']['title'])->toBe(['type' => 'array', 'items' => ['type' => 'string']])
         // An item of a list has no name of its own.
         ->and($schema['properties']['errors']['additionalProperties'])->toBe(['type' => 'array', 'items' => ['type' => 'string']]);

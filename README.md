@@ -32,6 +32,7 @@ php artisan vendor:publish --tag=api-docs-config
 | `middleware` | `Middleware` | The errors the middleware of a route throws: a throttle, a check of the application or of a package, the CSRF 419, the model-binding 404. Kept per route. |
 | `pagination` | `Pagination` | Named schemas for a paginated list (`PaginationLinks`, `PaginationMeta`, `Paginated<Resource>`). |
 | `passwords` | `Passwords` | What Laravel's `Password` rule asks of an input, also when it comes from `Password::defaults()`: `minLength`, `maxLength`, and one `x-rules` entry (a `code` and a `pattern`) per required kind of character. |
+| `patterns` | `Patterns` | The patterns of a validation rule that extends `PatternRule`: one `x-rules` entry (a `code` and a `pattern`) per pattern. See [A rule of coded patterns](#a-rule-of-coded-patterns). |
 | `csrf` | `Csrf` | The `X-XSRF-TOKEN` header on every operation whose CSRF token Laravel checks. |
 | `security` | `Security` | How a client authenticates on a route behind `auth`: a bearer token, the session cookie, or either. |
 | `errors` | `Errors`, `Validation` | The error responses, as the application really answers them. `Validation` holds the part for the validation error of a request. |
@@ -54,6 +55,47 @@ So an application that answers Laravel's `{ "message" }` is documented that way,
 - The description of an error is the first paragraph of the docblock of its exception class.
 - `ApiError` and `ApiErrorCode` are the closed set of every error and of the values that tell them apart.
 - An exception that cannot be built without arguments keeps the response Scramble documents by itself.
+
+## A rule of coded patterns
+
+A `regex:` rule is documented as one `pattern`, and a client that checks it can only say "invalid". `Igne\ApiDocs\Patterns\PatternRule` is a base class for a rule made of several patterns, each with a code and a message of its own:
+
+```php
+use Igne\ApiDocs\Patterns\Pattern;
+use Igne\ApiDocs\Patterns\PatternRule;
+
+final class PhoneNumber extends PatternRule
+{
+    public function patterns(): array
+    {
+        return [
+            new Pattern('phone_number.prefix', '^(\+31|0)', __('validation.phone_number.prefix')),
+            new Pattern('phone_number.digits', '^\+?[0-9]+$', __('validation.phone_number.digits')),
+        ];
+    }
+}
+```
+
+```php
+'phone_number' => ['required', 'string', new PhoneNumber],
+```
+
+- A pattern is written without delimiters and flags, in the syntax PHP and JavaScript share, so the server and a client check the same expression.
+- A pattern that does not match fails the input as a rule of its own, named by its code, as Laravel's `Password` rule fails `password.mixed`. `$validator->failed()` holds the codes, so the error answer of the application reports them like any other rule.
+- The message of a pattern is the fallback. A request that has a message for the code (`'phone_number.phone_number.prefix' => '...'`) keeps it.
+- In the document the input lists the patterns under `x-rules`, and the validation error of the request names the same codes:
+
+```json
+"phone_number": {
+    "type": "string",
+    "x-rules": [
+        { "code": "phone_number.prefix", "pattern": "^(\\+31|0)" },
+        { "code": "phone_number.digits", "pattern": "^\\+?[0-9]+$" }
+    ]
+}
+```
+
+`x-rules` is an extension: a generator does not read it by itself, the client does. The rule validates the same with `patterns` turned off.
 
 ## Rules for packages
 

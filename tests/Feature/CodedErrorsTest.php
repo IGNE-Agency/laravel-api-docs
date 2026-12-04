@@ -41,6 +41,8 @@ it('documents the validation error of a request with the rules each input can fa
 
     expect($fields['properties']['title']['items']['enum'])->toEqualCanonicalizing(['required', 'string', 'max'])
         ->and($fields['properties']['rating']['items']['enum'])->toEqualCanonicalizing(['integer', 'between'])
+        // A pattern rule fails under the code of each pattern, not under its class.
+        ->and($fields['properties']['slug']['items']['enum'])->toEqualCanonicalizing(['string', 'slug.characters', 'slug.start'])
         ->and($fields['additionalProperties']['items'])->toBe(['type' => 'string', 'const' => 'string']);
 });
 
