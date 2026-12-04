@@ -77,6 +77,21 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Password requirements
+    |--------------------------------------------------------------------------
+    |
+    | When true, an input with Laravel's Password rule documents what the rule
+    | asks, written out in the request or taken from Password::defaults():
+    | minLength and maxLength, and under "x-rules" each required kind of
+    | character with its own code and pattern, so a client checks them one
+    | by one and names the one that failed.
+    |
+    */
+
+    'passwords' => true,
+
+    /*
+    |--------------------------------------------------------------------------
     | CSRF header
     |--------------------------------------------------------------------------
     |
