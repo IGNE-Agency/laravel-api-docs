@@ -27,3 +27,9 @@ it('leaves a paginated list inline when the extension is off', function () {
     expect($schema)->toHaveKey('properties')
         ->and($this->document['components']['schemas'])->not->toHaveKey('PaginationMeta');
 });
+
+it('leaves a password rule as Scramble documents it when the extension is off', function () {
+    $password = $this->document['components']['schemas']['UpdatePasswordRequest']['properties']['password'];
+
+    expect($password)->not->toHaveKey('x-rules');
+});

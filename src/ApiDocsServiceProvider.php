@@ -18,6 +18,7 @@ use Igne\ApiDocs\Fortify\ContainerCalls;
 use Igne\ApiDocs\Middleware\ExceptionsOfMiddleware;
 use Igne\ApiDocs\Packages\RoutedPackages;
 use Igne\ApiDocs\Pagination\PaginatedResponses;
+use Igne\ApiDocs\Passwords\PasswordRequirements;
 use Igne\ApiDocs\Security\SecuritySchemes;
 use Igne\ApiDocs\Validation\RequestRules;
 use Illuminate\Support\ServiceProvider;
@@ -73,6 +74,10 @@ final class ApiDocsServiceProvider extends ServiceProvider
 
         if (config('api-docs.pagination') === true) {
             Scramble::configure()->withOperationTransformers([PaginatedResponses::class]);
+        }
+
+        if (config('api-docs.passwords') === true) {
+            Scramble::configure()->withRuleTransformers([PasswordRequirements::class]);
         }
 
         $errors = config('api-docs.errors.enabled') === true;

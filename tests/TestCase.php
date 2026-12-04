@@ -13,6 +13,7 @@ use Igne\ApiDocs\Tests\Fixtures\ArticleNotPublishedResponse;
 use Igne\ApiDocs\Tests\Fixtures\ArticlePublishedResponse;
 use Igne\ApiDocs\Tests\Fixtures\JsonArticlePublished;
 use Illuminate\Foundation\Http\Middleware\ValidateCsrfToken;
+use Illuminate\Validation\Rules\Password;
 use Orchestra\Testbench\TestCase as Testbench;
 
 /**
@@ -28,6 +29,14 @@ abstract class TestCase extends Testbench
         Context::reset();
 
         parent::setUp();
+    }
+
+    protected function tearDown(): void
+    {
+        // The defaults are a static of the rule: back to Laravel's own for the next test.
+        Password::defaults(static fn (): null => null);
+
+        parent::tearDown();
     }
 
     protected function getPackageProviders($app): array
@@ -49,6 +58,9 @@ abstract class TestCase extends Testbench
 
         // As an application excepts a path from the CSRF check in its bootstrap/app.php.
         ValidateCsrfToken::except(['api/fixtures/webhook']);
+
+        // As an application sets its password defaults in a service provider.
+        Password::defaults(static fn (): Password => Password::min(10)->max(64)->letters()->mixedCase()->numbers()->symbols()->uncompromised());
     }
 
     protected function defineRoutes($router): void
