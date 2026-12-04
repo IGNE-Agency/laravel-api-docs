@@ -10,6 +10,7 @@ use Dedoc\Scramble\Support\RuleTransforming\NormalizedRule;
 use Dedoc\Scramble\Support\RuleTransforming\RuleTransformerContext;
 use Dedoc\Scramble\Support\RuleTransforming\SchemaBag;
 use Dedoc\Scramble\Support\Type\ObjectType;
+use Igne\ApiDocs\Patterns\PatternRule;
 
 /**
  * Records the validation rules of the request Scramble is documenting. No schema is changed.
@@ -17,7 +18,7 @@ use Dedoc\Scramble\Support\Type\ObjectType;
  * Scramble reads the rules of an operation before it runs the operation transformers, so the rules
  * wait in a static property until the transformer that documents the validation error takes them.
  *
- * @phpstan-type Rules array<string, list<array{0: string, 1: list<mixed>}>> input => [rule name or class, parameters]
+ * @phpstan-type Rules array<string, list<array{0: string, 1: list<mixed>, 2?: true}>> input => [rule name, class or code, parameters, true when the validator keeps the name as it is]
  */
 final class RequestRules implements AllRulesSchemasTransformer
 {
@@ -34,6 +35,15 @@ final class RequestRules implements AllRulesSchemasTransformer
     public function transformAll(SchemaBag $schemaBag, NormalizedRule $rule, RuleTransformerContext $context): void
     {
         $value = $rule->getRule();
+
+        // A rule of patterns fails as one rule per pattern, each named by its code.
+        if ($value instanceof PatternRule) {
+            foreach ($value->patterns() as $pattern) {
+                self::$rules[$context->field][] = [$pattern->code, [], true];
+            }
+
+            return;
+        }
 
         // A rule Scramble could only read from the source is a RuleType around the type of its object.
         $identity = match (true) {

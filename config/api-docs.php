@@ -77,6 +77,36 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Password requirements
+    |--------------------------------------------------------------------------
+    |
+    | When true, an input with Laravel's Password rule documents what the rule
+    | asks, written out in the request or taken from Password::defaults():
+    | minLength and maxLength, and under "x-rules" each required kind of
+    | character with its own code and pattern, so a client checks them one
+    | by one and names the one that failed.
+    |
+    */
+
+    'passwords' => true,
+
+    /*
+    |--------------------------------------------------------------------------
+    | Pattern rules
+    |--------------------------------------------------------------------------
+    |
+    | A validation rule that extends Igne\ApiDocs\Patterns\PatternRule is a
+    | series of patterns, each with a code and a message. When true, an input
+    | with such a rule lists them under "x-rules" with their code and
+    | pattern, so a client checks them one by one and names the one that
+    | failed. The rule validates the same whether this is on or off.
+    |
+    */
+
+    'patterns' => true,
+
+    /*
+    |--------------------------------------------------------------------------
     | CSRF header
     |--------------------------------------------------------------------------
     |

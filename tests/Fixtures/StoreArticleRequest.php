@@ -16,6 +16,7 @@ final class StoreArticleRequest extends FormRequest
         return [
             'title' => ['required', 'string', 'max:120'],
             'rating' => ['nullable', 'integer', 'between:1,5'],
+            'slug' => ['string', new Slug],
             'tags.*' => ['string'],
         ];
     }

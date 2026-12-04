@@ -58,6 +58,46 @@ it('follows a call to an object that is called itself, as an action class is', f
     expect($this->document['paths']['/fixtures/articles/{article}/publish']['post']['responses'])->toHaveKey('423');
 });
 
+it('documents the password defaults of the application: the lengths, and each required kind of character as a rule of its own', function () {
+    expect($this->document['components']['schemas']['UpdatePasswordRequest']['properties']['password'])->toEqual([
+        'type' => 'string',
+        'minLength' => 10,
+        'maxLength' => 64,
+        'x-rules' => [
+            ['code' => 'password.letters', 'pattern' => '[A-Za-z]'],
+            ['code' => 'password.mixed', 'pattern' => '(?=.*[a-z])(?=.*[A-Z])'],
+            ['code' => 'password.numbers', 'pattern' => '[0-9]'],
+            ['code' => 'password.symbols', 'pattern' => '[^A-Za-z0-9]'],
+        ],
+    ]);
+});
+
+it('documents of a password rule written out in the request only what it asks', function () {
+    $properties = $this->document['components']['schemas']['UpdatePasswordRequest']['properties'];
+
+    expect($properties['pin'])->toEqual([
+        'type' => 'string',
+        'minLength' => 6,
+        'x-rules' => [['code' => 'password.numbers', 'pattern' => '[0-9]']],
+    ])->and($properties['passphrase'])->toEqual(['type' => 'string', 'minLength' => 20]);
+});
+
+it('requires the input of a required password rule, and no other', function () {
+    expect($this->document['components']['schemas']['UpdatePasswordRequest']['required'])
+        ->toContain('recovery_password')
+        ->not->toContain('pin');
+});
+
+it('documents the patterns of a pattern rule on its input, each with its code', function () {
+    expect($this->document['components']['schemas']['StoreArticleRequest']['properties']['slug'])->toEqual([
+        'type' => 'string',
+        'x-rules' => [
+            ['code' => 'slug.characters', 'pattern' => '^[a-z0-9-]+$'],
+            ['code' => 'slug.start', 'pattern' => '^[a-z]'],
+        ],
+    ]);
+});
+
 it('writes the same document every time', function () {
     expect($this->document())->toBe($this->document);
 });

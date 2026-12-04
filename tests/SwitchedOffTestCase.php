@@ -13,6 +13,6 @@ abstract class SwitchedOffTestCase extends TestCase
     {
         parent::defineEnvironment($app);
 
-        $app['config']->set('api-docs', ['called_methods' => false, 'middleware' => false, 'pagination' => false]);
+        $app['config']->set('api-docs', ['called_methods' => false, 'middleware' => false, 'pagination' => false, 'passwords' => false, 'patterns' => false]);
     }
 }
