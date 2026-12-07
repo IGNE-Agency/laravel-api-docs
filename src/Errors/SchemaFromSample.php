@@ -46,24 +46,47 @@ final readonly class SchemaFromSample
      */
     public static function merge(array $schemas): array
     {
-        // In the order they were met, each once.
-        $unique = [];
+        // In the order they were met, each once, per type. A merged anyOf is merged again by its members.
+        $groups = [];
+        foreach (self::members($schemas) as $schema) {
+            $type = isset($schema['type']) ? (string) json_encode($schema['type']) : (string) json_encode($schema);
+            $groups[$type][(string) json_encode($schema)] ??= $schema;
+        }
+
+        $merged = array_merge(...array_map(static fn (array $group): array => self::mergeOfOneType(array_values($group)), array_values($groups)));
+
+        return count($merged) <= 1 ? $merged[0] ?? [] : ['anyOf' => $merged];
+    }
+
+    /**
+     * @param  list<array<string, mixed>>  $schemas
+     * @return list<array<string, mixed>>
+     */
+    private static function members(array $schemas): array
+    {
+        $members = [];
         foreach ($schemas as $schema) {
-            $unique[(string) json_encode($schema)] ??= $schema;
-        }
-        $schemas = array_values($unique);
-
-        if (count($schemas) <= 1) {
-            return $schemas[0] ?? [];
+            $members = [...$members, ...(array_keys($schema) === ['anyOf'] ? self::members($schema['anyOf']) : [$schema])];
         }
 
-        $types = array_values(array_unique(array_map(static fn (array $schema): mixed => $schema['type'] ?? null, $schemas), SORT_REGULAR));
+        return $members;
+    }
 
-        return match ($types) {
-            ['object'] => self::mergeObjects($schemas),
-            ['string'] => self::mergeStrings($schemas),
-            ['array'] => self::mergeArrays($schemas),
-            default => ['anyOf' => $schemas],
+    /**
+     * @param  non-empty-list<array<string, mixed>>  $schemas
+     * @return list<array<string, mixed>>
+     */
+    private static function mergeOfOneType(array $schemas): array
+    {
+        if (count($schemas) === 1) {
+            return $schemas;
+        }
+
+        return match ($schemas[0]['type'] ?? null) {
+            'object' => [self::mergeObjects($schemas)],
+            'string' => [self::mergeStrings($schemas)],
+            'array' => [self::mergeArrays($schemas)],
+            default => $schemas,
         };
     }
 
