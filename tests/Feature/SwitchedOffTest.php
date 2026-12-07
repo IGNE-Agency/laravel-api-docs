@@ -33,3 +33,7 @@ it('leaves a password rule as Scramble documents it when the extension is off', 
 
     expect($password)->not->toHaveKey('x-rules');
 });
+
+it('leaves a pattern rule out of the document when the extension is off', function () {
+    expect($this->document['components']['schemas']['StoreArticleRequest']['properties']['slug'])->not->toHaveKey('x-rules');
+});

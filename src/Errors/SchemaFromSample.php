@@ -6,9 +6,9 @@ namespace Igne\ApiDocs\Errors;
 
 /**
  * Infers a schema from a real JSON answer. A string that looks like an identifier
- * (`two_factor_required`) is a fixed value, unless its member has a free-text name (`message`). No
- * other value is copied, so the document does not change with the machine, the moment or the
- * language it is generated in.
+ * (`two_factor_required`, `phone_number.prefix`) is a fixed value, unless its member has a
+ * free-text name (`message`). No other value is copied, so the document does not change with the
+ * machine, the moment or the language it is generated in.
  */
 final readonly class SchemaFromSample
 {
@@ -132,7 +132,7 @@ final readonly class SchemaFromSample
     {
         return match (true) {
             $member !== null && in_array($member, $this->freeText, true) => ['type' => 'string'],
-            preg_match('/^(?=.*[a-z])[a-z0-9]+(?:_[a-z0-9]+)*$/', $value) === 1 => ['type' => 'string', 'const' => $value],
+            preg_match('/^(?=.*[a-z])[a-z0-9]+(?:[._][a-z0-9]+)*$/', $value) === 1 => ['type' => 'string', 'const' => $value],
             preg_match('/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i', $value) === 1 => ['type' => 'string', 'format' => 'uuid'],
             preg_match('~^[a-z][a-z0-9+.-]*:\S+$~i', $value) === 1 => ['type' => 'string', 'format' => 'uri'],
             default => ['type' => 'string'],

@@ -41,12 +41,15 @@ final class ValidationSamples
             $attribute = self::attribute((string) $input);
             $failed = [];
 
-            foreach ($rules as [$rule, $parameters]) {
-                $isObject = str_contains($rule, '\\');
-                $name = $isObject ? $rule : ValidationRuleParser::parse($rule)[0];
+            foreach ($rules as $recorded) {
+                [$rule, $parameters] = $recorded;
+
+                // The validator keeps the class of a rule object and the code of a pattern as they are.
+                $keepsItsName = isset($recorded[2]) || str_contains($rule, '\\');
+                $name = $keepsItsName ? $rule : ValidationRuleParser::parse($rule)[0];
 
                 // A rule without a message never fails by itself: `nullable`, `sometimes`, `bail`.
-                if (isset($failed[$name]) || (! $isObject && ! self::hasMessage($name))) {
+                if (isset($failed[$name]) || (! $keepsItsName && ! self::hasMessage($name))) {
                     continue;
                 }
 
