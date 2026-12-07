@@ -31,6 +31,7 @@ php artisan vendor:publish --tag=api-docs-config
 | `packages` | `Packages` | A package with a controller on a route is read like the application, so its Resources keep the types of the values they take from other classes of the package. |
 | `middleware` | `Middleware` | The errors the middleware of a route throws: a throttle, a check of the application or of a package, the CSRF 419, the model-binding 404. Kept per route. |
 | `pagination` | `Pagination` | Named schemas for a paginated list (`PaginationLinks`, `PaginationMeta`, `Paginated<Resource>`). |
+| `passwords` | `Passwords` | What Laravel's `Password` rule asks of an input, also when it comes from `Password::defaults()`: `minLength`, `maxLength`, and one `x-rules` entry (a `code` and a `pattern`) per required kind of character. |
 | `csrf` | `Csrf` | The `X-XSRF-TOKEN` header on every operation whose CSRF token Laravel checks. |
 | `security` | `Security` | How a client authenticates on a route behind `auth`: a bearer token, the session cookie, or either. |
 | `errors` | `Errors`, `Validation` | The error responses, as the application really answers them. `Validation` holds the part for the validation error of a request. |

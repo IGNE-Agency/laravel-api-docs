@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use Igne\ApiDocs\Tests\Fixtures\ArticleController;
 use Igne\ApiDocs\Tests\Fixtures\MembersOnly;
+use Igne\ApiDocs\Tests\Fixtures\PasswordController;
 use Igne\ApiDocs\Tests\Fixtures\RejectDrafts;
 use Illuminate\Support\Facades\Route;
 
@@ -17,6 +18,8 @@ Route::prefix('api/fixtures')->group(function (): void {
     Route::post('articles/{article}/publish', [ArticleController::class, 'publish']);
     Route::put('articles/{article}', [ArticleController::class, 'update'])->middleware('auth');
     Route::delete('articles/{article}', [ArticleController::class, 'destroy']);
+
+    Route::put('password', [PasswordController::class, 'update']);
 
     // A middleware on a whole group that only refuses the routes it names.
     Route::middleware(MembersOnly::class)->group(function (): void {
