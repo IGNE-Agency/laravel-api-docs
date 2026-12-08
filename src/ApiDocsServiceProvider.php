@@ -20,6 +20,7 @@ use Igne\ApiDocs\Packages\RoutedPackages;
 use Igne\ApiDocs\Pagination\PaginatedResponses;
 use Igne\ApiDocs\Passwords\PasswordRequirements;
 use Igne\ApiDocs\Patterns\PatternRequirements;
+use Igne\ApiDocs\RequiredStrings\RequiredStrings;
 use Igne\ApiDocs\Security\SecuritySchemes;
 use Igne\ApiDocs\Validation\RequestRules;
 use Illuminate\Support\ServiceProvider;
@@ -83,6 +84,10 @@ final class ApiDocsServiceProvider extends ServiceProvider
 
         if (config('api-docs.patterns') === true) {
             Scramble::configure()->withRuleTransformers([PatternRequirements::class]);
+        }
+
+        if (config('api-docs.required_strings') === true) {
+            Scramble::configure()->withRuleTransformers([RequiredStrings::class]);
         }
 
         $errors = config('api-docs.errors.enabled') === true;
