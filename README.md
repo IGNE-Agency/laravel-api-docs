@@ -35,10 +35,20 @@ php artisan vendor:publish --tag=api-docs-config
 | `patterns` | `Patterns` | The patterns of a validation rule that extends `PatternRule`: one `x-rules` entry (a `code` and a `pattern`) per pattern. See [A rule of coded patterns](#a-rule-of-coded-patterns). |
 | `required_strings` | `RequiredStrings` | `minLength: 1` on a string input with the `required` rule, which Laravel fails on an empty string. A minimum the request states itself is kept; a `nullable` string is left alone. |
 | `csrf` | `Csrf` | The `X-XSRF-TOKEN` header on every operation whose CSRF token Laravel checks. |
-| `security` | `Security` | How a client authenticates on a route behind `auth`: a bearer token, the session cookie, or either. |
 | `errors` | `Errors`, `Validation` | The error responses, as the application really answers them. `Validation` holds the part for the validation error of a request. |
 
 Each rule has a folder of its own, so the folder tells why a class is there. `Fortify` is named after the package it was written for; it reads any controller that answers through a contract of the container.
+
+## Security
+
+The package documents no security schemes: Scramble does. Its `security_strategy` in `config/scramble.php` applies a scheme to every route behind `auth` and marks the other routes public:
+
+```php
+'security_strategy' => [
+    \Dedoc\Scramble\SecurityDocumentation\MiddlewareAuthSecurityStrategy::class,
+    ['scheme' => \Dedoc\Scramble\Support\Generator\SecurityScheme::http('bearer')],
+],
+```
 
 ## Error responses: the application is asked
 

@@ -21,7 +21,6 @@ use Igne\ApiDocs\Pagination\PaginatedResponses;
 use Igne\ApiDocs\Passwords\PasswordRequirements;
 use Igne\ApiDocs\Patterns\PatternRequirements;
 use Igne\ApiDocs\RequiredStrings\RequiredStrings;
-use Igne\ApiDocs\Security\SecuritySchemes;
 use Igne\ApiDocs\Validation\RequestRules;
 use Illuminate\Support\ServiceProvider;
 
@@ -91,20 +90,15 @@ final class ApiDocsServiceProvider extends ServiceProvider
         }
 
         $errors = config('api-docs.errors.enabled') === true;
-        $security = config('api-docs.security') === true;
 
-        $this->app->booted(static function () use ($errors, $security): void {
+        $this->app->booted(static function () use ($errors): void {
             Scramble::configure()
                 ->withRuleTransformers($errors ? [RequestRules::class] : [])
                 ->withOperationTransformers(array_values(array_filter([
                     config('api-docs.csrf') === true ? CsrfHeader::class : null,
-                    $security ? SecuritySchemes::class : null,
                     $errors ? RenderedErrors::class : null,
                 ])))
-                ->withDocumentTransformers(array_values(array_filter([
-                    $security ? SecuritySchemes::class : null,
-                    $errors ? ErrorSet::class : null,
-                ])));
+                ->withDocumentTransformers($errors ? [ErrorSet::class] : []);
         });
 
         // Outside local the document is generated once per deploy (`php artisan optimize`) and served from

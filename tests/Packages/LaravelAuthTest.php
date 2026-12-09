@@ -58,11 +58,10 @@ it('documents the errors as Laravel answers them when nothing gives them another
         ->and($this->schemas['LoginValidationError']['properties']['errors']['properties'])->toHaveKeys(['email', 'password']);
 });
 
-it('documents the session cookie, the bearer token and the XSRF header of the package routes', function () {
+it('documents the XSRF header of the package routes', function () {
     $sessions = $this->paths['/user/sessions'];
 
-    expect($sessions['get']['security'])->toBe([['bearer' => []], ['session' => []]])
-        ->and(array_column($sessions['delete']['parameters'] ?? [], 'name'))->toContain('X-XSRF-TOKEN')
+    expect(array_column($sessions['delete']['parameters'] ?? [], 'name'))->toContain('X-XSRF-TOKEN')
         ->and(statusesOf($sessions['delete']))->toContain('419')
         ->and(array_column($sessions['get']['parameters'] ?? [], 'name'))->not->toContain('X-XSRF-TOKEN');
 });

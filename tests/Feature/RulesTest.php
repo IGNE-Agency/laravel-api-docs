@@ -42,10 +42,9 @@ it('documents neither on an operation that only reads, on an excepted path or on
     'no check' => ['/fixtures/articles', 'post'],
 ]);
 
-it('documents how a client authenticates on a route behind auth, and nothing on a public route', function () {
-    expect($this->document['paths']['/fixtures/articles/{article}']['put']['security'])->toBe([['session' => []]])
-        ->and($this->document['components']['securitySchemes'])->toHaveKey('session')
-        ->and($this->document['paths']['/fixtures/articles']['get'])->not->toHaveKey('security');
+it('leaves the security schemes to Scramble', function () {
+    expect($this->document['components'])->not->toHaveKey('securitySchemes')
+        ->and($this->document['paths']['/fixtures/articles/{article}']['put'])->not->toHaveKey('security');
 });
 
 it('follows a response contract to the class that is bound to it, and documents what that answers a JSON client', function () {
