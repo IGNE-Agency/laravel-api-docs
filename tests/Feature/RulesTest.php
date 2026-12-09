@@ -98,6 +98,15 @@ it('documents the patterns of a pattern rule on its input, each with its code', 
     ]);
 });
 
+it('documents that a required string cannot be empty, and leaves any other string alone', function () {
+    $article = $this->document['components']['schemas']['StoreArticleRequest']['properties'];
+    $password = $this->document['components']['schemas']['UpdatePasswordRequest']['properties'];
+
+    expect($article['title'])->toEqual(['type' => 'string', 'minLength' => 1, 'maxLength' => 120])
+        ->and($article['slug'])->not->toHaveKey('minLength')
+        ->and(array_column($password, 'minLength'))->not->toContain(1);
+});
+
 it('writes the same document every time', function () {
     expect($this->document())->toBe($this->document);
 });

@@ -33,6 +33,7 @@ php artisan vendor:publish --tag=api-docs-config
 | `pagination` | `Pagination` | Named schemas for a paginated list (`PaginationLinks`, `PaginationMeta`, `Paginated<Resource>`). |
 | `passwords` | `Passwords` | What Laravel's `Password` rule asks of an input, also when it comes from `Password::defaults()`: `minLength`, `maxLength`, and one `x-rules` entry (a `code` and a `pattern`) per required kind of character. |
 | `patterns` | `Patterns` | The patterns of a validation rule that extends `PatternRule`: one `x-rules` entry (a `code` and a `pattern`) per pattern. See [A rule of coded patterns](#a-rule-of-coded-patterns). |
+| `required_strings` | `RequiredStrings` | `minLength: 1` on a string input with the `required` rule, which Laravel fails on an empty string. A minimum the request states itself is kept; a `nullable` string is left alone. |
 | `csrf` | `Csrf` | The `X-XSRF-TOKEN` header on every operation whose CSRF token Laravel checks. |
 | `security` | `Security` | How a client authenticates on a route behind `auth`: a bearer token, the session cookie, or either. |
 | `errors` | `Errors`, `Validation` | The error responses, as the application really answers them. `Validation` holds the part for the validation error of a request. |

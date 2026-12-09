@@ -107,6 +107,21 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Required strings
+    |--------------------------------------------------------------------------
+    |
+    | Laravel's "required" rule fails on an empty string. When true, a string
+    | input with that rule says so in the document: "minLength: 1", unless
+    | the request states a minimum itself ("min", the Password rule) or lists
+    | the allowed values. A string that may be empty is "nullable" or
+    | "present", not "required", and is left alone.
+    |
+    */
+
+    'required_strings' => true,
+
+    /*
+    |--------------------------------------------------------------------------
     | CSRF header
     |--------------------------------------------------------------------------
     |
