@@ -122,38 +122,6 @@ return [
 
     /*
     |--------------------------------------------------------------------------
-    | CSRF header
-    |--------------------------------------------------------------------------
-    |
-    | When true, every operation whose CSRF token Laravel checks takes the
-    | X-XSRF-TOKEN header: one that changes state on a route of the "web"
-    | group or of Sanctum's stateful API, except on the paths the application
-    | excepts from the check.
-    |
-    */
-
-    'csrf' => true,
-
-    /*
-    |--------------------------------------------------------------------------
-    | Security
-    |--------------------------------------------------------------------------
-    |
-    | When true, a route behind the "auth" middleware documents how a client
-    | authenticates, from the guards of that middleware: a bearer token, the
-    | session cookie, or either. "session_cookie" names the cookie in the
-    | document; null uses "session.cookie", which usually derives from
-    | APP_NAME. Pin it when the document is committed, so every environment
-    | generates the same one.
-    |
-    */
-
-    'security' => true,
-
-    'session_cookie' => null,
-
-    /*
-    |--------------------------------------------------------------------------
     | Error responses
     |--------------------------------------------------------------------------
     |
