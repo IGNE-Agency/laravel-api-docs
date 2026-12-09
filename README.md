@@ -81,7 +81,7 @@ final class PhoneNumber extends PatternRule
 'phone_number' => ['required', 'string', new PhoneNumber],
 ```
 
-- A pattern is written without delimiters and flags, in the syntax PHP and JavaScript share, so the server and a client check the same expression.
+- A pattern is written without delimiters and flags, in the syntax PHP and JavaScript share, so the server and a client check the same expression. It must be valid with the `u` flag too.
 - A pattern that does not match fails the input as a rule of its own, named by its code, as Laravel's `Password` rule fails `password.mixed`. `$validator->failed()` holds the codes, so the error answer of the application reports them like any other rule.
 - The message of a pattern is the fallback. A request that has a message for the code (`'phone_number.phone_number.prefix' => '...'`) keeps it.
 - In the document the input lists the patterns under `x-rules`, and the validation error of the request names the same codes:
@@ -96,7 +96,7 @@ final class PhoneNumber extends PatternRule
 }
 ```
 
-`x-rules` is an extension: a generator does not read it by itself, the client does. The rule validates the same with `patterns` turned off.
+`x-rules` is an extension: a generator does not read it by itself, the client does. A client reads every `x-rules` pattern with the `u` flag, as Laravel's `Password` rule reads its own: the password patterns are the rule's, with its Unicode classes (`\p{L}`, `\p{N}`), so `É` is a letter and `€` a symbol for the client as well. The rule validates the same with `patterns` turned off.
 
 ## Rules for packages
 

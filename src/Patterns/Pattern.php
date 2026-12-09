@@ -9,7 +9,8 @@ namespace Igne\ApiDocs\Patterns;
  * the code with the message.
  *
  * The pattern is written without delimiters and without flags, in the syntax PHP and JavaScript
- * share (`^(\+31|0)`), so the server and a client check the same expression.
+ * share (`^(\+31|0)`), so the server and a client check the same expression. A client reads every
+ * `x-rules` pattern with the `u` flag, so the pattern must be valid with it as well.
  */
 final readonly class Pattern
 {
