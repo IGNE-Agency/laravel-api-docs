@@ -20,9 +20,9 @@ use Illuminate\Validation\Rules\Password;
  * `code` is the key of Laravel's message for it (`validation.password.mixed`). No `pattern` is set
  * on the input: one expression for all requirements cannot tell which of them failed.
  *
- * The patterns stay within what JavaScript reads without flags, so they use ASCII classes where the
- * rule itself uses Unicode ones: the API remains the authority on a password. What only the server
- * can check (`uncompromised()`, the rules added with `rules()`) is not documented.
+ * The patterns are the ones the rule checks, with the same Unicode classes, and a client reads them
+ * with the `u` flag as the rule does: `É` is a letter and `€` a symbol on both sides. What only the
+ * server can check (`uncompromised()`, the rules added with `rules()`) is not documented.
  */
 final class PasswordRequirements implements RuleTransformer
 {
@@ -32,10 +32,10 @@ final class PasswordRequirements implements RuleTransformer
      * @var array<string, array{code: string, pattern: string}>
      */
     private const array REQUIREMENTS = [
-        'letters' => ['code' => 'password.letters', 'pattern' => '[A-Za-z]'],
-        'mixedCase' => ['code' => 'password.mixed', 'pattern' => '(?=.*[a-z])(?=.*[A-Z])'],
-        'numbers' => ['code' => 'password.numbers', 'pattern' => '[0-9]'],
-        'symbols' => ['code' => 'password.symbols', 'pattern' => '[^A-Za-z0-9]'],
+        'letters' => ['code' => 'password.letters', 'pattern' => '\\p{L}'],
+        'mixedCase' => ['code' => 'password.mixed', 'pattern' => '(\\p{Ll}+.*\\p{Lu})|(\\p{Lu}+.*\\p{Ll})'],
+        'numbers' => ['code' => 'password.numbers', 'pattern' => '\\p{N}'],
+        'symbols' => ['code' => 'password.symbols', 'pattern' => '\\p{Z}|\\p{S}|\\p{P}'],
     ];
 
     public function shouldHandle(NormalizedRule $rule): bool

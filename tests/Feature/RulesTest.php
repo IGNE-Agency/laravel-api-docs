@@ -2,6 +2,9 @@
 
 declare(strict_types=1);
 
+use Illuminate\Support\Facades\Validator;
+use Illuminate\Validation\Rules\Password;
+
 function headersOf(array $operation): array
 {
     return array_column(array_filter($operation['parameters'] ?? [], static fn (array $parameter): bool => $parameter['in'] === 'header'), 'name');
@@ -64,13 +67,38 @@ it('documents the password defaults of the application: the lengths, and each re
         'minLength' => 10,
         'maxLength' => 64,
         'x-rules' => [
-            ['code' => 'password.letters', 'pattern' => '[A-Za-z]'],
-            ['code' => 'password.mixed', 'pattern' => '(?=.*[a-z])(?=.*[A-Z])'],
-            ['code' => 'password.numbers', 'pattern' => '[0-9]'],
-            ['code' => 'password.symbols', 'pattern' => '[^A-Za-z0-9]'],
+            ['code' => 'password.letters', 'pattern' => '\\p{L}'],
+            ['code' => 'password.mixed', 'pattern' => '(\\p{Ll}+.*\\p{Lu})|(\\p{Lu}+.*\\p{Ll})'],
+            ['code' => 'password.numbers', 'pattern' => '\\p{N}'],
+            ['code' => 'password.symbols', 'pattern' => '\\p{Z}|\\p{S}|\\p{P}'],
         ],
     ]);
 });
+
+it('documents password patterns that, read with the u flag, judge a password as the rule does', function (string $password) {
+    $patterns = array_column($this->document['components']['schemas']['UpdatePasswordRequest']['properties']['password']['x-rules'], 'pattern', 'code');
+
+    // Per code: the rule that asks only that requirement.
+    $rules = [
+        'password.letters' => Password::min(1)->letters(),
+        'password.mixed' => Password::min(1)->mixedCase(),
+        'password.numbers' => Password::min(1)->numbers(),
+        'password.symbols' => Password::min(1)->symbols(),
+    ];
+
+    foreach ($rules as $code => $rule) {
+        expect(preg_match('/'.$patterns[$code].'/u', $password) === 1)
+            ->toBe(Validator::make(['password' => $password], ['password' => $rule])->passes(), $code);
+    }
+})->with([
+    'accented letters' => ['ÉÉÉÉééé1!'],
+    'Greek letters and an Arabic digit' => ['Ωmegaω٣'],
+    'a currency sign as the symbol' => ['Abc1€'],
+    'a space as the symbol' => ['Abc 1'],
+    'lower case only' => ['abcdef'],
+    'digits only' => ['123456'],
+    'symbols only' => ['!@#$%'],
+]);
 
 it('documents of a password rule written out in the request only what it asks', function () {
     $properties = $this->document['components']['schemas']['UpdatePasswordRequest']['properties'];
@@ -78,7 +106,7 @@ it('documents of a password rule written out in the request only what it asks', 
     expect($properties['pin'])->toEqual([
         'type' => 'string',
         'minLength' => 6,
-        'x-rules' => [['code' => 'password.numbers', 'pattern' => '[0-9]']],
+        'x-rules' => [['code' => 'password.numbers', 'pattern' => '\\p{N}']],
     ])->and($properties['passphrase'])->toEqual(['type' => 'string', 'minLength' => 20]);
 });
 
