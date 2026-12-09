@@ -7,7 +7,6 @@ namespace Igne\ApiDocs;
 use Dedoc\Scramble\Configuration\OperationTransformers;
 use Dedoc\Scramble\Scramble;
 use Igne\ApiDocs\CalledMethods\ExceptionsOfCalledMethods;
-use Igne\ApiDocs\Csrf\CsrfHeader;
 use Igne\ApiDocs\Errors\AppAnswers;
 use Igne\ApiDocs\Errors\ErrorSchemas;
 use Igne\ApiDocs\Errors\ErrorSet;
@@ -94,10 +93,7 @@ final class ApiDocsServiceProvider extends ServiceProvider
         $this->app->booted(static function () use ($errors): void {
             Scramble::configure()
                 ->withRuleTransformers($errors ? [RequestRules::class] : [])
-                ->withOperationTransformers(array_values(array_filter([
-                    config('api-docs.csrf') === true ? CsrfHeader::class : null,
-                    $errors ? RenderedErrors::class : null,
-                ])))
+                ->withOperationTransformers($errors ? [RenderedErrors::class] : [])
                 ->withDocumentTransformers($errors ? [ErrorSet::class] : []);
         });
 
