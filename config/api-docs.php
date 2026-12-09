@@ -131,6 +131,9 @@ return [
     | APP_NAME. Pin it when the document is committed, so every environment
     | generates the same one.
     |
+    | An application that documents its own security in Scramble, with a
+    | "security_strategy" or a scheme it puts on the document, is left alone.
+    |
     */
 
     'security' => true,
