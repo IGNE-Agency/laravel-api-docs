@@ -122,20 +122,6 @@ return [
 
     /*
     |--------------------------------------------------------------------------
-    | CSRF header
-    |--------------------------------------------------------------------------
-    |
-    | When true, every operation whose CSRF token Laravel checks takes the
-    | X-XSRF-TOKEN header: one that changes state on a route of the "web"
-    | group or of Sanctum's stateful API, except on the paths the application
-    | excepts from the check.
-    |
-    */
-
-    'csrf' => true,
-
-    /*
-    |--------------------------------------------------------------------------
     | Error responses
     |--------------------------------------------------------------------------
     |

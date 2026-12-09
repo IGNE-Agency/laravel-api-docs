@@ -2,9 +2,8 @@
 
 declare(strict_types=1);
 
-namespace Igne\ApiDocs\Csrf;
+namespace Igne\ApiDocs\Middleware;
 
-use Igne\ApiDocs\Middleware\RouteMiddleware;
 use Illuminate\Routing\Route;
 use Illuminate\Support\Str;
 

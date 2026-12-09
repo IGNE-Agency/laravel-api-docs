@@ -58,12 +58,12 @@ it('documents the errors as Laravel answers them when nothing gives them another
         ->and($this->schemas['LoginValidationError']['properties']['errors']['properties'])->toHaveKeys(['email', 'password']);
 });
 
-it('documents the XSRF header of the package routes', function () {
+it('documents the 419 of a package route that changes state, and no XSRF header', function () {
     $sessions = $this->paths['/user/sessions'];
 
-    expect(array_column($sessions['delete']['parameters'] ?? [], 'name'))->toContain('X-XSRF-TOKEN')
-        ->and(statusesOf($sessions['delete']))->toContain('419')
-        ->and(array_column($sessions['get']['parameters'] ?? [], 'name'))->not->toContain('X-XSRF-TOKEN');
+    expect(statusesOf($sessions['delete']))->toContain('419')
+        ->and(statusesOf($sessions['get']))->not->toContain('419')
+        ->and(array_column($sessions['delete']['parameters'] ?? [], 'name'))->not->toContain('X-XSRF-TOKEN');
 });
 
 it('names a paginated or listed resource of the package like one of the application', function () {
