@@ -131,6 +131,14 @@ it('documents that a required string cannot be empty, and leaves any other strin
         ->and(array_column($password, 'minLength'))->not->toContain(1);
 });
 
+it('lists the code of every x-rules check of the document once, in one schema', function () {
+    $schema = $this->document['components']['schemas']['PatternRuleCode'];
+
+    // `password.numbers` is a check of two inputs.
+    expect($schema['type'])->toBe('string')
+        ->and($schema['enum'])->toBe(['password.letters', 'password.mixed', 'password.numbers', 'password.symbols', 'slug.characters', 'slug.start']);
+});
+
 it('writes the same document every time', function () {
     expect($this->document())->toBe($this->document);
 });

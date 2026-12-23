@@ -33,6 +33,7 @@ php artisan vendor:publish --tag=api-docs-config
 | `pagination` | `Pagination` | Named schemas for a paginated list (`PaginationLinks`, `PaginationMeta`, `Paginated<Resource>`). |
 | `passwords` | `Passwords` | What Laravel's `Password` rule asks of an input, also when it comes from `Password::defaults()`: `minLength`, `maxLength`, and one `x-rules` entry (a `code` and a `pattern`) per required kind of character. |
 | `patterns` | `Patterns` | The patterns of a validation rule that extends `PatternRule`: one `x-rules` entry (a `code` and a `pattern`) per pattern. See [A rule of coded patterns](#a-rule-of-coded-patterns). |
+| `pattern_rule_codes` | `PatternRuleCodes` | One schema, `PatternRuleCode`, that lists the `code` of every `x-rules` check of the document, so a client has them as a type. |
 | `required_strings` | `RequiredStrings` | `minLength: 1` on a string input with the `required` rule, which Laravel fails on an empty string. A minimum the request states itself is kept; a `nullable` string is left alone. |
 | `errors` | `Errors`, `Validation` | The error responses, as the application really answers them. `Validation` holds the part for the validation error of a request. |
 
@@ -106,6 +107,8 @@ final class PhoneNumber extends PatternRule
 ```
 
 `x-rules` is an extension: a generator does not read it by itself, the client does. A client reads every `x-rules` pattern with the `u` flag, as Laravel's `Password` rule reads its own: the password patterns are the rule's, with its Unicode classes (`\p{L}`, `\p{N}`), so `É` is a letter and `€` a symbol for the client as well. The rule validates the same with `patterns` turned off.
+
+A generator does read a schema, so the codes of every `x-rules` check are listed in one, `PatternRuleCode`. They are read from the finished document: a check of a password, of a pattern rule or one the application wrote under `x-rules` itself is listed alike.
 
 ## Rules for packages
 

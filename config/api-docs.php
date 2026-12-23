@@ -107,6 +107,20 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Codes of the pattern rules
+    |--------------------------------------------------------------------------
+    |
+    | When true, the code of every "x-rules" check of the document, of a
+    | password and of a pattern rule alike, is listed in one schema,
+    | PatternRuleCode. A client generates a type from it, so a code that is
+    | added, renamed or removed does not go unnoticed there.
+    |
+    */
+
+    'pattern_rule_codes' => true,
+
+    /*
+    |--------------------------------------------------------------------------
     | Required strings
     |--------------------------------------------------------------------------
     |

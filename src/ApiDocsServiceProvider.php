@@ -18,6 +18,7 @@ use Igne\ApiDocs\Middleware\ExceptionsOfMiddleware;
 use Igne\ApiDocs\Packages\RoutedPackages;
 use Igne\ApiDocs\Pagination\PaginatedResponses;
 use Igne\ApiDocs\Passwords\PasswordRequirements;
+use Igne\ApiDocs\PatternRuleCodes\PatternRuleCodes;
 use Igne\ApiDocs\Patterns\PatternRequirements;
 use Igne\ApiDocs\RequiredStrings\RequiredStrings;
 use Igne\ApiDocs\Validation\RequestRules;
@@ -89,12 +90,14 @@ final class ApiDocsServiceProvider extends ServiceProvider
         }
 
         $errors = config('api-docs.errors.enabled') === true;
+        $patternRuleCodes = config('api-docs.pattern_rule_codes') === true;
 
-        $this->app->booted(static function () use ($errors): void {
+        $this->app->booted(static function () use ($errors, $patternRuleCodes): void {
             Scramble::configure()
                 ->withRuleTransformers($errors ? [RequestRules::class] : [])
                 ->withOperationTransformers($errors ? [RenderedErrors::class] : [])
-                ->withDocumentTransformers($errors ? [ErrorSet::class] : []);
+                ->withDocumentTransformers($errors ? [ErrorSet::class] : [])
+                ->withDocumentTransformers($patternRuleCodes ? [PatternRuleCodes::class] : []);
         });
 
         // Outside local the document is generated once per deploy (`php artisan optimize`) and served from
