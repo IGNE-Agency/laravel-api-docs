@@ -35,7 +35,7 @@ final class PatternRuleCodes implements DocumentTransformer
         sort($codes);
 
         $document->components->addSchema(self::SCHEMA, Schema::fromType(
-            (new StringType)->enum($codes)->setDescription('The code of a check an input documents under `x-rules`; a validation error answers it for the check that failed.'),
+            (new StringType)->enum($codes)->setDescription('The code of a check an input documents under `x-rules`.'),
         ));
     }
 
