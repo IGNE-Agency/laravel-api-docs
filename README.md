@@ -93,7 +93,9 @@ final class PhoneNumber extends PatternRule
 'phone_number' => ['required', 'string', new PhoneNumber],
 ```
 
-- A pattern is written without delimiters and flags, in the syntax PHP and JavaScript share, so the server and a client check the same expression. It must be valid with the `u` flag too.
+- A pattern is written without delimiters and flags, in the syntax PHP and JavaScript share, so the server and a client check the same expression. Both read it with the `u` flag, so `\p{L}` is a letter of any script on either side, and `$` is the very end of the value.
+- Two things differ with the `u` flag, so a pattern stays away from them: JavaScript refuses an escape that is not needed (`\-`, `\_`) and a lone `{`, and `\d`, `\w` and `\b` know every script in PHP and only ASCII in JavaScript. Write `[0-9]` or `\p{N}`, whichever is meant.
+- A value that is not UTF-8 matches no pattern.
 - A pattern that does not match fails the input as a rule of its own, named by its code, as Laravel's `Password` rule fails `password.mixed`. `$validator->failed()` holds the codes, so the error answer of the application reports them like any other rule.
 - The message of a pattern is the fallback. A request that has a message for the code (`'phone_number.phone_number.prefix' => '...'`) keeps it.
 - In the document the input lists the patterns under `x-rules`, and `ValidationRuleCode` holds the same codes:

@@ -61,6 +61,9 @@ abstract class PatternRule implements ValidationRule, ValidatorAwareRule
 
     /**
      * As Laravel's `regex` rule: only a string or a number can match.
+     *
+     * The pattern is read as a client reads it: with the `u` flag, and with `$` as the very end
+     * of the value (`D`), where PHP alone would let one line break follow.
      */
     private function matches(Pattern $pattern, mixed $value): bool
     {
@@ -68,9 +71,11 @@ abstract class PatternRule implements ValidationRule, ValidatorAwareRule
             return false;
         }
 
-        $matches = @preg_match(self::DELIMITER.$pattern->pattern.self::DELIMITER, (string) $value);
+        $matches = @preg_match(self::DELIMITER.$pattern->pattern.self::DELIMITER.'uD', (string) $value);
 
-        if ($matches === false) {
+        // A pattern that does not compile is the fault of the rule. Any other failure comes from
+        // the value (text that is not UTF-8, too long to match), and such a value does not match.
+        if ($matches === false && preg_last_error() === PREG_INTERNAL_ERROR) {
             throw new LogicException("The pattern of [{$pattern->code}] is not a valid regular expression: {$pattern->pattern}");
         }
 
