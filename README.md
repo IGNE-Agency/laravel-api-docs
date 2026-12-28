@@ -34,7 +34,7 @@ php artisan vendor:publish --tag=api-docs-config
 | `passwords` | `Passwords` | What Laravel's `Password` rule asks of an input, also when it comes from `Password::defaults()`: `minLength`, `maxLength`, and one `x-rules` entry (a `code` and a `pattern`) per required kind of character. |
 | `patterns` | `Patterns` | The patterns of a validation rule that extends `PatternRule`: one `x-rules` entry (a `code` and a `pattern`) per pattern. See [A rule of coded patterns](#a-rule-of-coded-patterns). |
 | `required_strings` | `RequiredStrings` | `minLength: 1` on a string input with the `required` rule, which Laravel fails on an empty string. A minimum the request states itself is kept; a `nullable` string is left alone. |
-| `errors` | `Errors`, `Validation` | The error responses, as the application really answers them. `Validation` holds the part for the validation error of a request. |
+| `errors` | `Errors`, `Validation` | The error responses, as the application really answers them. `Validation` holds the part for the validation error. |
 
 Each rule has a folder of its own, so the folder tells why a class is there. `Fortify` is named after the package it was written for; it reads any controller that answers through a contract of the container.
 
@@ -53,7 +53,7 @@ The package documents no security schemes: Scramble does. Its `security_strategy
 
 Nothing describes the shape of an error to this package. For each exception an operation can throw:
 
-1. a real exception is built: a class of its own without arguments, the framework's exceptions as the framework throws them, a validation error as the worst case of the request;
+1. a real exception is built: a class of its own without arguments, the framework's exceptions as the framework throws them, a validation error as its worst case, one input that failed every rule;
 2. the application's own exception handler renders it, with debug off;
 3. the answer is written down as a schema.
 
@@ -62,6 +62,7 @@ So an application that answers Laravel's `{ "message" }` is documented that way,
 - A value that looks like an identifier (`two_factor_required`) is a fixed value, unless it is the value of a member listed in `errors.free_text`.
 - An answer with one fixed value of its own is named after it (`TwoFactorRequiredError`); one without is named after its status.
 - Several errors of one status are a `oneOf`, discriminated by the member that is fixed and different in each.
+- A validation error is one schema for every operation, like any other error. It does not name the inputs of a request: what the answer holds for an input is `additionalProperties`.
 - The description of an error is the first paragraph of the docblock of its exception class.
 - `ApiError` and `ApiErrorCode` are the closed set of every error and of the values that tell them apart.
 - An exception that cannot be built without arguments keeps the response Scramble documents by itself.
@@ -93,7 +94,7 @@ final class PhoneNumber extends PatternRule
 - A pattern is written without delimiters and flags, in the syntax PHP and JavaScript share, so the server and a client check the same expression. It must be valid with the `u` flag too.
 - A pattern that does not match fails the input as a rule of its own, named by its code, as Laravel's `Password` rule fails `password.mixed`. `$validator->failed()` holds the codes, so the error answer of the application reports them like any other rule.
 - The message of a pattern is the fallback. A request that has a message for the code (`'phone_number.phone_number.prefix' => '...'`) keeps it.
-- In the document the input lists the patterns under `x-rules`, and the validation error of the request names the same codes:
+- In the document the input lists the patterns under `x-rules`:
 
 ```json
 "phone_number": {

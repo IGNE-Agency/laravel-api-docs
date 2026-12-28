@@ -55,7 +55,7 @@ it('documents the errors as Laravel answers them when nothing gives them another
 
     expect($refusal['content'])->toBe(['application/json' => ['schema' => ['$ref' => '#/components/schemas/ForbiddenError']]])
         ->and($this->schemas['ForbiddenError']['properties'])->toBe(['message' => ['type' => 'string']])
-        ->and($this->schemas['LoginValidationError']['properties']['errors']['properties'])->toHaveKeys(['email', 'password']);
+        ->and($this->paths['/auth/login']['post']['responses']['422']['content'])->toBe(['application/json' => ['schema' => ['$ref' => '#/components/schemas/UnprocessableContentError']]]);
 });
 
 it('documents the 419 of a package route that changes state, and no XSRF header', function () {

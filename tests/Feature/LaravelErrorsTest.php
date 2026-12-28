@@ -25,16 +25,16 @@ it('documents a status the code aborts with as Laravel answers it', function () 
         ->and($this->schemas['ConflictError']['properties'])->toBe(['message' => ['type' => 'string']]);
 });
 
-it('documents the validation error of a request with its inputs, as Laravel lists them', function () {
-    $schema = $this->schemas['StoreArticleValidationError'];
+it('documents the validation error as one schema for every request, as Laravel answers it', function () {
+    $schema = $this->schemas['UnprocessableContentError'];
+    $shared = ['application/json' => ['schema' => ['$ref' => '#/components/schemas/UnprocessableContentError']]];
 
-    expect($this->document['paths']['/fixtures/articles/validated']['post']['responses']['422']['content']['application/json']['schema'])
-        ->toBe(['$ref' => '#/components/schemas/StoreArticleValidationError'])
+    expect($this->document['paths']['/fixtures/articles/validated']['post']['responses']['422']['content'])->toBe($shared)
+        ->and($this->document['paths']['/fixtures/password']['put']['responses']['422']['content'])->toBe($shared)
         ->and(array_keys($schema['properties']))->toBe(['message', 'errors'])
-        ->and(array_keys($schema['properties']['errors']['properties']))->toBe(['title', 'rating', 'slug'])
-        ->and($schema['properties']['errors']['properties']['title'])->toBe(['type' => 'array', 'items' => ['type' => 'string']])
-        // An item of a list has no name of its own.
-        ->and($schema['properties']['errors']['additionalProperties'])->toBe(['type' => 'array', 'items' => ['type' => 'string']]);
+        // The inputs of a request are not named: what is answered for one holds for an input of any name.
+        ->and($schema['properties']['errors'])->toBe(['type' => 'object', 'additionalProperties' => ['type' => 'array', 'items' => ['type' => 'string']]])
+        ->and(array_filter(array_keys($this->schemas), static fn (string $name): bool => str_ends_with($name, 'ValidationError')))->toBe([]);
 });
 
 it('has no codes to tell errors apart, because Laravel answers none', function () {

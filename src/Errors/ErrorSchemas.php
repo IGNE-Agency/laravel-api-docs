@@ -47,13 +47,6 @@ final class ErrorSchemas
     private array $descriptions = [];
 
     /**
-     * The validation errors of single requests, which are no part of the closed set.
-     *
-     * @var array<string, true>
-     */
-    private array $ofOneRequest = [];
-
-    /**
      * A path of the document, to ask the application about the errors any request can get.
      */
     public ?string $anyPath = null;
@@ -83,20 +76,6 @@ final class ErrorSchemas
         } else {
             $this->descriptions[$name] ??= self::DESCRIPTIONS[$status] ?? $phrase.'.';
         }
-
-        return $name;
-    }
-
-    /**
-     * @param  array<string, mixed>  $schema
-     */
-    public function addValidationOf(string $requestName, array $schema): string
-    {
-        $name = $requestName.'Validation'.$this->suffix;
-        $this->put($name, $schema);
-
-        $this->ofOneRequest[$name] = true;
-        $this->descriptions[$name] = "A validation error of {$requestName}: its inputs and the rules each can fail.";
 
         return $name;
     }
@@ -141,7 +120,7 @@ final class ErrorSchemas
      */
     public function closedSet(): ?array
     {
-        $names = array_keys(array_diff_key($this->schemas, $this->ofOneRequest));
+        $names = array_keys($this->schemas);
         sort($names);
 
         if ($names === []) {
@@ -162,7 +141,7 @@ final class ErrorSchemas
 
     public function reset(): void
     {
-        $this->schemas = $this->descriptions = $this->ofOneRequest = [];
+        $this->schemas = $this->descriptions = [];
         $this->anyPath = null;
     }
 

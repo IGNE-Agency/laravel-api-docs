@@ -39,12 +39,12 @@ final readonly class ErrorSet implements DocumentTransformer
             }
         }
 
-        // The validation error of a request nobody knows.
+        // The validation error, also when no operation of the document answers one.
         $answers = $this->answers->toEach(ValidationSamples::ofAnyRequest(), 'POST', $path);
 
         if ($answers !== []) {
             $schemas = array_map(
-                fn (array $answer): array => ValidationSchema::perInput($this->schemaFromSample->of($answer['body']), null),
+                fn (array $answer): array => ValidationSchema::perInput($this->schemaFromSample->of($answer['body'])),
                 $answers,
             );
 

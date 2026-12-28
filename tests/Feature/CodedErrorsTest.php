@@ -36,14 +36,17 @@ it('tells the errors of one status apart by the member that is fixed and differe
         ->and($schema)->toBe(['$ref' => '#/components/schemas/ForbiddenError']);
 });
 
-it('documents the validation error of a request with the rules each input can fail, read from the real answer', function () {
-    $fields = $this->schemas['StoreArticleValidationError']['properties']['fields'];
+it('documents the validation error as one schema for every request, in the format of the application', function () {
+    $schema = $this->schemas['UnprocessableContentError'];
+    $shared = [CodedErrorsServiceProvider::CONTENT_TYPE => ['schema' => ['$ref' => '#/components/schemas/UnprocessableContentError']]];
 
-    expect($fields['properties']['title']['items']['enum'])->toEqualCanonicalizing(['required', 'string', 'max'])
-        ->and($fields['properties']['rating']['items']['enum'])->toEqualCanonicalizing(['integer', 'between'])
-        // A pattern rule fails under the code of each pattern, not under its class.
-        ->and($fields['properties']['slug']['items']['enum'])->toEqualCanonicalizing(['string', 'slug.characters', 'slug.start'])
-        ->and($fields['additionalProperties']['items'])->toBe(['type' => 'string', 'const' => 'string']);
+    expect($this->document['paths']['/fixtures/articles/validated']['post']['responses']['422']['content'])->toBe($shared)
+        ->and($this->document['paths']['/fixtures/password']['put']['responses']['422']['content'])->toBe($shared)
+        ->and($schema['properties']['code'])->toBe(['type' => 'string', 'const' => 'unprocessable_content'])
+        // The inputs of a request are not named, and the rules are the ones Laravel has, not the ones of a request.
+        ->and($schema['properties']['fields'])->not->toHaveKey('properties')
+        ->and($schema['properties']['fields']['additionalProperties']['items']['enum'])->toContain('required', 'string', 'max', 'between')
+        ->and(array_filter(array_keys($this->schemas), static fn (string $name): bool => str_ends_with($name, 'ValidationError')))->toBe([]);
 });
 
 it('matches what the application really answers', function () {
