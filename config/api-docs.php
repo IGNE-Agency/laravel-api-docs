@@ -132,16 +132,17 @@ return [
     | default errors and any error format are documented the same way.
     |
     | Each error gets a named schema, "suffix" after its name
-    | (TwoFactorRequiredError). "set" and "codes" name the closed set of every
-    | error and of the values that tell them apart. A member named in
-    | "free_text" is text for a person and never a fixed value.
+    | (TwoFactorRequiredError). "base" names the schema of what every error
+    | has in common, which each error extends, and "codes" the one of the
+    | values that tell them apart. A member named in "free_text" is text
+    | for a person and never a fixed value.
     |
     */
 
     'errors' => [
         'enabled' => true,
         'suffix' => 'Error',
-        'set' => 'ApiError',
+        'base' => 'ApiError',
         'codes' => 'ApiErrorCode',
         'free_text' => ['message', 'detail', 'title', 'description'],
     ],

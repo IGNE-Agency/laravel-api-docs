@@ -11,9 +11,9 @@ use Igne\ApiDocs\Validation\ValidationSamples;
 use Igne\ApiDocs\Validation\ValidationSchema;
 
 /**
- * Closes the document once every operation is documented: adds the errors any request can get,
- * writes the schema of every error, and the closed set of them all (`ApiError`, `ApiErrorCode`), so
- * a client can handle every error in one place.
+ * Closes the document once every operation is documented: adds the errors any request can get and
+ * writes the schema of every error, of what they all have in common (`ApiError`) and of the values
+ * that tell them apart (`ApiErrorCode`), so a client can handle every error in one place.
  */
 final readonly class ErrorSet implements DocumentTransformer
 {
@@ -53,16 +53,6 @@ final readonly class ErrorSet implements DocumentTransformer
 
         foreach ($this->schemas->all() as $name => $schema) {
             $document->components->addSchema($name, RawSchema::asSchema($schema));
-        }
-
-        $closedSet = $this->schemas->closedSet();
-
-        if ($closedSet !== null) {
-            $document->components->addSchema((string) config('api-docs.errors.set', 'ApiError'), RawSchema::asSchema($closedSet['errors']));
-
-            if ($closedSet['codes'] !== null) {
-                $document->components->addSchema((string) config('api-docs.errors.codes', 'ApiErrorCode'), RawSchema::asSchema($closedSet['codes']));
-            }
         }
 
         $this->schemas->reset();

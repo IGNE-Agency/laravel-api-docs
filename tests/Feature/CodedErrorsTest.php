@@ -2,7 +2,10 @@
 
 declare(strict_types=1);
 
+use Igne\ApiDocs\Testing\AssertsDocumentedResponses;
 use Igne\ApiDocs\Tests\Fixtures\CodedErrorsServiceProvider;
+
+uses(AssertsDocumentedResponses::class);
 
 // The application answers its errors in a format this package has never heard of. Nothing describes it: the
 // package asks the application, and documents what comes back.
@@ -16,9 +19,14 @@ it('documents an error in the format of the application, named after the fixed v
     $response = $this->document['paths']['/fixtures/articles/{article}']['put']['responses']['423'];
 
     expect($response['content'])->toBe([CodedErrorsServiceProvider::CONTENT_TYPE => ['schema' => ['$ref' => '#/components/schemas/ArticleLockedError']]])
-        ->and($this->schemas['ArticleLockedError']['properties'])->toBe([
-            'code' => ['type' => 'string', 'const' => 'article_locked'],
-            'message' => ['type' => 'string'],
+        // The error is the base and what it adds: its own code, and the message only some errors have.
+        ->and($this->schemas['ArticleLockedError']['allOf'])->toBe([
+            ['$ref' => '#/components/schemas/ApiError'],
+            [
+                'type' => 'object',
+                'properties' => ['code' => ['type' => 'string', 'const' => 'article_locked'], 'message' => ['type' => 'string']],
+                'required' => ['message'],
+            ],
         ])
         // The description of the error is the docblock of its exception class.
         ->and($this->schemas['ArticleLockedError']['description'])->toBe('The article is being edited by someone else. Try again once they are done.');
@@ -32,12 +40,17 @@ it('tells the errors of one status apart by the member that is fixed and differe
     $schema = $this->document['paths']['/fixtures/articles']['post']['responses']['403']['content'][CodedErrorsServiceProvider::CONTENT_TYPE]['schema'] ?? null;
 
     expect($this->schemas['ApiErrorCode']['enum'])->toContain('article_locked', 'unauthorized', 'not_found', 'unprocessable_content')
-        ->and($this->schemas['ApiError']['discriminator']['propertyName'])->toBe('code')
+        // What every error has in common is the base, and its code is one of the codes.
+        ->and($this->schemas['ApiError'])->toMatchArray([
+            'type' => 'object',
+            'properties' => ['code' => ['$ref' => '#/components/schemas/ApiErrorCode']],
+            'required' => ['code'],
+        ])
         ->and($schema)->toBe(['$ref' => '#/components/schemas/ForbiddenError']);
 });
 
 it('documents the validation error as one schema for every request, in the format of the application', function () {
-    $schema = $this->schemas['UnprocessableContentError'];
+    $schema = $this->schemas['UnprocessableContentError']['allOf'][1];
     $shared = [CodedErrorsServiceProvider::CONTENT_TYPE => ['schema' => ['$ref' => '#/components/schemas/UnprocessableContentError']]];
 
     expect($this->document['paths']['/fixtures/articles/validated']['post']['responses']['422']['content'])->toBe($shared)
@@ -54,4 +67,8 @@ it('matches what the application really answers', function () {
         ->assertStatus(401)
         ->assertHeader('Content-Type', CodedErrorsServiceProvider::CONTENT_TYPE)
         ->assertExactJson(['code' => 'unauthorized']);
+
+    // And the answers fit the document, read through the base an error extends.
+    $this->assertDocumented($this->putJson('/api/fixtures/articles/1'), 'PUT', '/fixtures/articles/{article}');
+    $this->assertDocumented($this->postJson('/api/fixtures/articles/validated', []), 'POST', '/fixtures/articles/validated');
 });

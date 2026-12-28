@@ -16,7 +16,7 @@ it('writes the same errors whichever provider boots first', function () {
 
     $schemas = $this->document()['components']['schemas'];
 
-    expect($schemas['ArticleLockedError']['properties']['code'])->toBe(['type' => 'string', 'const' => 'article_locked'])
+    expect($schemas['ArticleLockedError']['allOf'][1]['properties']['code'])->toBe(['type' => 'string', 'const' => 'article_locked'])
         ->and($schemas['ApiErrorCode']['enum'])->toContain('article_locked')
-        ->and($schemas['UnprocessableContentError']['properties']['fields']['additionalProperties']['items']['enum'])->toContain('required', 'string', 'max');
+        ->and($schemas['UnprocessableContentError']['allOf'][1]['properties']['fields']['additionalProperties']['items']['enum'])->toContain('required', 'string', 'max');
 });

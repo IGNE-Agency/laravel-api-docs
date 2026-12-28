@@ -64,7 +64,8 @@ So an application that answers Laravel's `{ "message" }` is documented that way,
 - Several errors of one status are a `oneOf`, discriminated by the member that is fixed and different in each.
 - A validation error is one schema for every operation, like any other error. It does not name the inputs of a request: what the answer holds for an input is `additionalProperties`.
 - The description of an error is the first paragraph of the docblock of its exception class.
-- `ApiError` and `ApiErrorCode` are the closed set of every error and of the values that tell them apart.
+- `ApiError` is what every error has in common, written once: the members all of them have. Each error is written as `ApiError` and what it adds to it, its own `code` for example.
+- `ApiErrorCode` lists the values that tell the errors apart, and is the type of that member in `ApiError`. Without such a member (Laravel's `{ "message" }`) it is not written.
 - An exception that cannot be built without arguments keeps the response Scramble documents by itself.
 
 ## A rule of coded patterns

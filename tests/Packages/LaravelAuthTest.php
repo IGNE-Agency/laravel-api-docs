@@ -54,7 +54,8 @@ it('documents the errors as Laravel answers them when nothing gives them another
     $refusal = $this->paths['/user/sessions']['get']['responses']['403'];
 
     expect($refusal['content'])->toBe(['application/json' => ['schema' => ['$ref' => '#/components/schemas/ForbiddenError']]])
-        ->and($this->schemas['ForbiddenError']['properties'])->toBe(['message' => ['type' => 'string']])
+        ->and($this->schemas['ForbiddenError']['allOf'])->toBe([['$ref' => '#/components/schemas/ApiError']])
+        ->and($this->schemas['ApiError']['properties'])->toBe(['message' => ['type' => 'string']])
         ->and($this->paths['/auth/login']['post']['responses']['422']['content'])->toBe(['application/json' => ['schema' => ['$ref' => '#/components/schemas/UnprocessableContentError']]]);
 });
 
