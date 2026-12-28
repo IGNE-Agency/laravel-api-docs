@@ -53,7 +53,7 @@ The package documents no security schemes: Scramble does. Its `security_strategy
 
 Nothing describes the shape of an error to this package. For each exception an operation can throw:
 
-1. a real exception is built: a class of its own without arguments, the framework's exceptions as the framework throws them, a validation error as its worst case, one input that failed every rule;
+1. a real exception is built: a class of its own without arguments, the framework's exceptions as the framework throws them, a validation error as the worst case of the request, one input that failed every rule of it;
 2. the application's own exception handler renders it, with debug off;
 3. the answer is written down as a schema.
 
@@ -63,6 +63,7 @@ So an application that answers Laravel's `{ "message" }` is documented that way,
 - An answer with one fixed value of its own is named after it (`TwoFactorRequiredError`); one without is named after its status.
 - Several errors of one status are a `oneOf`, discriminated by the member that is fixed and different in each.
 - A validation error is one schema for every operation, like any other error. It does not name the inputs of a request: what the answer holds for an input is `additionalProperties`.
+- `ValidationRuleCode` lists the rules an input can fail, and is the type of the rule in the validation error. It holds the rules of the requests of the document, not every rule Laravel has, and the codes the inputs list under `x-rules`. Without a rule in the answer (Laravel's list of messages) it is not written.
 - The description of an error is the first paragraph of the docblock of its exception class.
 - `ApiError` is what every error has in common, written once: the members all of them have. Each error is written as `ApiError` and what it adds to it, its own `code` for example.
 - `ApiErrorCode` lists the values that tell the errors apart, and is the type of that member in `ApiError`. Without such a member (Laravel's `{ "message" }`) it is not written.
@@ -95,7 +96,7 @@ final class PhoneNumber extends PatternRule
 - A pattern is written without delimiters and flags, in the syntax PHP and JavaScript share, so the server and a client check the same expression. It must be valid with the `u` flag too.
 - A pattern that does not match fails the input as a rule of its own, named by its code, as Laravel's `Password` rule fails `password.mixed`. `$validator->failed()` holds the codes, so the error answer of the application reports them like any other rule.
 - The message of a pattern is the fallback. A request that has a message for the code (`'phone_number.phone_number.prefix' => '...'`) keeps it.
-- In the document the input lists the patterns under `x-rules`:
+- In the document the input lists the patterns under `x-rules`, and `ValidationRuleCode` holds the same codes:
 
 ```json
 "phone_number": {

@@ -45,8 +45,8 @@ it('documents the validation error as one schema for every request, as Laravel a
 
 it('documents what every error has in common once, as the base each error extends', function () {
     expect($this->schemas['ApiError'])->toMatchArray(['type' => 'object', 'properties' => ['message' => ['type' => 'string']], 'required' => ['message']])
-        // Laravel answers no code, so there are none to tell the errors apart.
-        ->and($this->schemas)->not->toHaveKey('ApiErrorCode');
+        // Laravel answers no code: there are none to tell the errors apart, and none for the rule an input failed.
+        ->and($this->schemas)->not->toHaveKey('ApiErrorCode')->not->toHaveKey('ValidationRuleCode');
 });
 
 it('matches what the application really answers', function () {

@@ -20,6 +20,7 @@ use Igne\ApiDocs\Pagination\PaginatedResponses;
 use Igne\ApiDocs\Passwords\PasswordRequirements;
 use Igne\ApiDocs\Patterns\PatternRequirements;
 use Igne\ApiDocs\RequiredStrings\RequiredStrings;
+use Igne\ApiDocs\Validation\RequestRules;
 use Illuminate\Support\ServiceProvider;
 
 /**
@@ -43,6 +44,7 @@ final class ApiDocsServiceProvider extends ServiceProvider
                 (string) config('api-docs.errors.suffix', 'Error'),
                 (string) config('api-docs.errors.base', 'ApiError'),
                 (string) config('api-docs.errors.codes', 'ApiErrorCode'),
+                (string) config('api-docs.errors.rule_codes', 'ValidationRuleCode'),
             ),
         );
         $this->app->bind(
@@ -95,6 +97,7 @@ final class ApiDocsServiceProvider extends ServiceProvider
 
         $this->app->booted(static function () use ($errors): void {
             Scramble::configure()
+                ->withRuleTransformers($errors ? [RequestRules::class] : [])
                 ->withOperationTransformers($errors ? [RenderedErrors::class] : [])
                 ->withDocumentTransformers($errors ? [ErrorSet::class] : []);
         });

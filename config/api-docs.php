@@ -134,8 +134,10 @@ return [
     | Each error gets a named schema, "suffix" after its name
     | (TwoFactorRequiredError). "base" names the schema of what every error
     | has in common, which each error extends, and "codes" the one of the
-    | values that tell them apart. A member named in "free_text" is text
-    | for a person and never a fixed value.
+    | values that tell them apart. "rule_codes" names the schema of the
+    | rules an input can fail, which the validation error links to. A
+    | member named in "free_text" is text for a person and never a fixed
+    | value.
     |
     */
 
@@ -144,6 +146,7 @@ return [
         'suffix' => 'Error',
         'base' => 'ApiError',
         'codes' => 'ApiErrorCode',
+        'rule_codes' => 'ValidationRuleCode',
         'free_text' => ['message', 'detail', 'title', 'description'],
     ],
 

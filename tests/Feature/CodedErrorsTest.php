@@ -56,10 +56,42 @@ it('documents the validation error as one schema for every request, in the forma
     expect($this->document['paths']['/fixtures/articles/validated']['post']['responses']['422']['content'])->toBe($shared)
         ->and($this->document['paths']['/fixtures/password']['put']['responses']['422']['content'])->toBe($shared)
         ->and($schema['properties']['code'])->toBe(['type' => 'string', 'const' => 'unprocessable_content'])
-        // The inputs of a request are not named, and the rules are the ones Laravel has, not the ones of a request.
-        ->and($schema['properties']['fields'])->not->toHaveKey('properties')
-        ->and($schema['properties']['fields']['additionalProperties']['items']['enum'])->toContain('required', 'string', 'max', 'between')
+        // The inputs of a request are not named, and the rule an input failed is one of the rules of the API.
+        ->and($schema['properties']['fields'])->toBe([
+            'type' => 'object',
+            'additionalProperties' => ['type' => 'array', 'items' => ['$ref' => '#/components/schemas/ValidationRuleCode']],
+        ])
         ->and(array_filter(array_keys($this->schemas), static fn (string $name): bool => str_ends_with($name, 'ValidationError')))->toBe([]);
+});
+
+it('lists the rules an input can fail: the ones of the requests, not every rule Laravel has', function () {
+    expect($this->schemas['ValidationRuleCode']['enum'])->toBe([
+        'between', 'confirmed', 'integer', 'max',
+        // The Password rule fails as itself; its kinds of character are the checks `x-rules` gives a client.
+        'password', 'password.letters', 'password.mixed', 'password.numbers', 'password.symbols',
+        'required',
+        // A pattern rule fails under the code of each pattern, not under its class.
+        'slug.characters', 'slug.start',
+        'string',
+    ]);
+});
+
+it('holds every code an input lists under x-rules', function () {
+    $listed = [];
+    $collect = function (array $node) use (&$collect, &$listed): void {
+        foreach ($node as $member => $value) {
+            if ($member === 'x-rules') {
+                $listed = [...$listed, ...array_column($value, 'code')];
+            } elseif (is_array($value)) {
+                $collect($value);
+            }
+        }
+    };
+    $collect($this->document);
+
+    expect(array_values(array_unique($listed)))
+        ->toEqualCanonicalizing(['password.letters', 'password.mixed', 'password.numbers', 'password.symbols', 'slug.characters', 'slug.start'])
+        ->each->toBeIn($this->schemas['ValidationRuleCode']['enum']);
 });
 
 it('matches what the application really answers', function () {
@@ -71,4 +103,12 @@ it('matches what the application really answers', function () {
     // And the answers fit the document, read through the base an error extends.
     $this->assertDocumented($this->putJson('/api/fixtures/articles/1'), 'PUT', '/fixtures/articles/{article}');
     $this->assertDocumented($this->postJson('/api/fixtures/articles/validated', []), 'POST', '/fixtures/articles/validated');
+
+    $this->assertDocumented(
+        $this->postJson('/api/fixtures/articles/validated', ['title' => 'A title', 'slug' => '1 Slug'])
+            ->assertStatus(422)
+            ->assertExactJson(['code' => 'unprocessable_content', 'fields' => ['slug' => ['slug.characters', 'slug.start']]]),
+        'POST',
+        '/fixtures/articles/validated',
+    );
 });

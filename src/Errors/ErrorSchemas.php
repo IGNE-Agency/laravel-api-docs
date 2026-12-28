@@ -50,6 +50,13 @@ final class ErrorSchemas
     private array $descriptions = [];
 
     /**
+     * The rules an input can fail, as the validation errors of the document name them.
+     *
+     * @var array<string, true>
+     */
+    private array $ruleCodes = [];
+
+    /**
      * A path of the document, to ask the application about the errors any request can get.
      */
     public ?string $anyPath = null;
@@ -57,11 +64,13 @@ final class ErrorSchemas
     /**
      * @param  string  $baseName  the name of the schema of what every error has in common
      * @param  string  $codesName  the name of the schema of the values that tell the errors apart
+     * @param  string  $ruleCodesName  the name of the schema of the rules an input can fail
      */
     public function __construct(
         private readonly string $suffix,
         private readonly string $baseName,
         private readonly string $codesName,
+        private readonly string $ruleCodesName,
     ) {}
 
     /**
@@ -92,6 +101,19 @@ final class ErrorSchemas
     }
 
     /**
+     * Keeps the rules a validation error names, and answers the link to all of them.
+     *
+     * @param  list<string>  $codes
+     * @return array<string, string>
+     */
+    public function ruleCodes(array $codes): array
+    {
+        $this->ruleCodes += array_fill_keys($codes, true);
+
+        return self::reference($this->ruleCodesName);
+    }
+
+    /**
      * The error itself, or a `oneOf` told apart by the member that is fixed and different in each.
      *
      * @param  list<string>  $names
@@ -110,8 +132,8 @@ final class ErrorSchemas
     }
 
     /**
-     * Every schema to write, by its name: each error, then the base they extend and the values
-     * that tell them apart, when the errors have them.
+     * Every schema to write, by its name: each error, then the base they extend, the values that
+     * tell them apart and the rules an input can fail, when the errors have them.
      *
      * @return array<string, array<string, mixed>>
      */
@@ -141,12 +163,23 @@ final class ErrorSchemas
             ];
         }
 
+        if ($this->ruleCodes !== []) {
+            $ruleCodes = array_map(strval(...), array_keys($this->ruleCodes));
+            sort($ruleCodes);
+
+            $all[$this->ruleCodesName] = [
+                'description' => 'The rules an input can fail, in the requests of this API.',
+                'type' => 'string',
+                'enum' => $ruleCodes,
+            ];
+        }
+
         return $all;
     }
 
     public function reset(): void
     {
-        $this->schemas = $this->descriptions = [];
+        $this->schemas = $this->descriptions = $this->ruleCodes = [];
         $this->anyPath = null;
     }
 

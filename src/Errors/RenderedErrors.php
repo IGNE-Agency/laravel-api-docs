@@ -15,6 +15,7 @@ use Dedoc\Scramble\Support\Generator\Types\StringType;
 use Dedoc\Scramble\Support\Generator\TypeTransformer;
 use Dedoc\Scramble\Support\RouteInfo;
 use Dedoc\Scramble\Support\Type\ObjectType;
+use Igne\ApiDocs\Validation\RequestRules;
 use Igne\ApiDocs\Validation\ValidationSamples;
 use Igne\ApiDocs\Validation\ValidationSchema;
 use Illuminate\Validation\ValidationException;
@@ -38,6 +39,8 @@ final readonly class RenderedErrors implements OperationTransformer
 
     public function handle(Operation $operation, RouteInfo $routeInfo): void
     {
+        $rules = RequestRules::take();
+
         $this->schemas->anyPath ??= $routeInfo->route->uri();
 
         // status => the content type, the headers and the names of the error schemas answered with it
@@ -47,9 +50,9 @@ final readonly class RenderedErrors implements OperationTransformer
                 continue;
             }
 
-            // A validation error is the one of any request: the inputs and the rules of this one are not told.
+            // A validation error is one schema for every request: each adds the rules it can fail to it.
             $isValidation = is_a($type->name, ValidationException::class, true);
-            $samples = $isValidation ? ValidationSamples::ofAnyRequest() : ErrorSamples::of($type, $this->openApiTransformer);
+            $samples = $isValidation ? ValidationSamples::of($rules) : ErrorSamples::of($type, $this->openApiTransformer);
 
             $answers = array_values(array_filter(
                 $this->answers->toEach($samples, $routeInfo->method, $routeInfo->route->uri()),
@@ -65,7 +68,7 @@ final readonly class RenderedErrors implements OperationTransformer
             $schemas = [];
             foreach ($answers as $answer) {
                 $schema = $this->schemaFromSample->of($answer['body']);
-                $schemas[] = $isValidation ? ValidationSchema::perInput($schema) : $schema;
+                $schemas[] = $isValidation ? ValidationSchema::perInput($schema, $this->schemas->ruleCodes(...)) : $schema;
 
                 $answered[$status]['contentType'] = $answer['contentType'];
                 $answered[$status]['headers'] = [...($answered[$status]['headers'] ?? []), ...$answer['headers']];
