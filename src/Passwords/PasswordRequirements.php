@@ -72,16 +72,6 @@ final class PasswordRequirements implements RuleTransformer
     }
 
     /**
-     * The codes of the kinds of character the rule requires, as `x-rules` lists them.
-     *
-     * @return list<string>
-     */
-    public static function codes(NormalizedRule $rule): array
-    {
-        return array_column(self::requirements($rule), 'code');
-    }
-
-    /**
      * @return list<array{code: string, pattern: string}>
      */
     private static function requirements(NormalizedRule $rule): array

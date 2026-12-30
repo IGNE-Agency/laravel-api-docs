@@ -67,8 +67,8 @@ it('documents the validation error as one schema for every request, in the forma
 it('lists the rules an input can fail: the ones of the requests, not every rule Laravel has', function () {
     expect($this->schemas['ValidationRuleCode']['enum'])->toBe([
         'between', 'confirmed', 'integer', 'max',
-        // The Password rule fails as itself; its kinds of character are the checks `x-rules` gives a client.
-        'password', 'password.letters', 'password.mixed', 'password.numbers', 'password.symbols',
+        // This application answers the Password rule as itself, so that is what the document says.
+        'password',
         'required',
         // A pattern rule fails under the code of each pattern, not under its class.
         'slug.characters', 'slug.start',
@@ -76,22 +76,12 @@ it('lists the rules an input can fail: the ones of the requests, not every rule 
     ]);
 });
 
-it('holds every code an input lists under x-rules', function () {
-    $listed = [];
-    $collect = function (array $node) use (&$collect, &$listed): void {
-        foreach ($node as $member => $value) {
-            if ($member === 'x-rules') {
-                $listed = [...$listed, ...array_column($value, 'code')];
-            } elseif (is_array($value)) {
-                $collect($value);
-            }
-        }
-    };
-    $collect($this->document);
+it('lists a requirement of a password as a rule an input can fail only when the application answers it', function () {
+    $password = $this->schemas['UpdatePasswordRequest']['properties']['password'];
 
-    expect(array_values(array_unique($listed)))
-        ->toEqualCanonicalizing(['password.letters', 'password.mixed', 'password.numbers', 'password.symbols', 'slug.characters', 'slug.start'])
-        ->each->toBeIn($this->schemas['ValidationRuleCode']['enum']);
+    // The checks a client makes itself stay with the input, whatever the application answers.
+    expect(array_column($password['x-rules'], 'code'))->toBe(['password.letters', 'password.mixed', 'password.numbers', 'password.symbols'])
+        ->and(array_filter($this->schemas['ValidationRuleCode']['enum'], static fn (string $code): bool => str_starts_with($code, 'password.')))->toBe([]);
 });
 
 it('matches what the application really answers', function () {

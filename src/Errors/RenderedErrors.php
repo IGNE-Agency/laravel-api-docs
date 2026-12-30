@@ -39,7 +39,7 @@ final readonly class RenderedErrors implements OperationTransformer
 
     public function handle(Operation $operation, RouteInfo $routeInfo): void
     {
-        $rules = RequestRules::take();
+        [$rules, $passwords] = RequestRules::take();
 
         $this->schemas->anyPath ??= $routeInfo->route->uri();
 
@@ -52,7 +52,7 @@ final readonly class RenderedErrors implements OperationTransformer
 
             // A validation error is one schema for every request: each adds the rules it can fail to it.
             $isValidation = is_a($type->name, ValidationException::class, true);
-            $samples = $isValidation ? ValidationSamples::of($rules) : ErrorSamples::of($type, $this->openApiTransformer);
+            $samples = $isValidation ? ValidationSamples::of($rules, $passwords) : ErrorSamples::of($type, $this->openApiTransformer);
 
             $answers = array_values(array_filter(
                 $this->answers->toEach($samples, $routeInfo->method, $routeInfo->route->uri()),
@@ -63,7 +63,7 @@ final readonly class RenderedErrors implements OperationTransformer
                 continue;
             }
 
-            // Several samples of one error (a validation error has two) merge into one schema.
+            // Several samples of one error (a validation error has at least two) merge into one schema.
             $status = $answers[0]['status'];
             $schemas = [];
             foreach ($answers as $answer) {

@@ -6,6 +6,7 @@ namespace Igne\ApiDocs\Validation;
 
 use Illuminate\Support\Facades\Lang;
 use Illuminate\Support\Str;
+use Illuminate\Validation\Rules\Password;
 use Illuminate\Validation\ValidationException;
 use Illuminate\Validation\ValidationRuleParser;
 use Illuminate\Validation\Validator;
@@ -27,13 +28,15 @@ final class ValidationSamples
     private const string LOCALE = 'en';
 
     /**
-     * Two errors whose answers are merged: one where the input failed every rule, and one where it
-     * has a message added without a rule (`ValidationException::withMessages()`, an `after()` hook).
+     * The errors whose answers are merged: one where the input failed every rule, one where it has
+     * a message added without a rule (`ValidationException::withMessages()`, an `after()` hook),
+     * and one per `Password` rule of the request, failed as Laravel reports it.
      *
      * @param  Rules  $rules
+     * @param  list<Password>  $passwords
      * @return list<ValidationException>
      */
-    public static function of(array $rules): array
+    public static function of(array $rules, array $passwords = []): array
     {
         $everyRuleFailed = self::validator();
         $messageByHand = self::validator();
@@ -58,7 +61,7 @@ final class ValidationSamples
         $messageByHand->errors()->add(self::ANY_INPUT, 'The '.self::ANY_INPUT.' field is invalid.');
 
         return array_values(array_filter(
-            [new ValidationException($everyRuleFailed), new ValidationException($messageByHand)],
+            [new ValidationException($everyRuleFailed), new ValidationException($messageByHand), ...array_map(FailedPassword::of(...), $passwords)],
             static fn (ValidationException $exception): bool => $exception->validator->errors()->isNotEmpty(),
         ));
     }
@@ -89,7 +92,7 @@ final class ValidationSamples
      * Only a rule with a message can fail. English first: the framework ships it complete, a
      * translation may lag behind.
      */
-    private static function hasMessage(string $rule): bool
+    public static function hasMessage(string $rule): bool
     {
         $line = 'validation.'.Str::snake($rule);
 
