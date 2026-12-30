@@ -2,7 +2,10 @@
 
 declare(strict_types=1);
 
+use Igne\ApiDocs\Testing\AssertsDocumentedResponses;
 use Igne\ApiDocs\Tests\Fixtures\CodedErrorsServiceProvider;
+
+uses(AssertsDocumentedResponses::class);
 
 // The application answers its errors in a format this package has never heard of. Nothing describes it: the
 // package asks the application, and documents what comes back.
@@ -16,9 +19,14 @@ it('documents an error in the format of the application, named after the fixed v
     $response = $this->document['paths']['/fixtures/articles/{article}']['put']['responses']['423'];
 
     expect($response['content'])->toBe([CodedErrorsServiceProvider::CONTENT_TYPE => ['schema' => ['$ref' => '#/components/schemas/ArticleLockedError']]])
-        ->and($this->schemas['ArticleLockedError']['properties'])->toBe([
-            'code' => ['type' => 'string', 'const' => 'article_locked'],
-            'message' => ['type' => 'string'],
+        // The error is the base and what it adds: its own code, and the message only some errors have.
+        ->and($this->schemas['ArticleLockedError']['allOf'])->toBe([
+            ['$ref' => '#/components/schemas/ApiError'],
+            [
+                'type' => 'object',
+                'properties' => ['code' => ['type' => 'string', 'const' => 'article_locked'], 'message' => ['type' => 'string']],
+                'required' => ['message'],
+            ],
         ])
         // The description of the error is the docblock of its exception class.
         ->and($this->schemas['ArticleLockedError']['description'])->toBe('The article is being edited by someone else. Try again once they are done.');
@@ -32,18 +40,48 @@ it('tells the errors of one status apart by the member that is fixed and differe
     $schema = $this->document['paths']['/fixtures/articles']['post']['responses']['403']['content'][CodedErrorsServiceProvider::CONTENT_TYPE]['schema'] ?? null;
 
     expect($this->schemas['ApiErrorCode']['enum'])->toContain('article_locked', 'unauthorized', 'not_found', 'unprocessable_content')
-        ->and($this->schemas['ApiError']['discriminator']['propertyName'])->toBe('code')
+        // What every error has in common is the base, and its code is one of the codes.
+        ->and($this->schemas['ApiError'])->toMatchArray([
+            'type' => 'object',
+            'properties' => ['code' => ['$ref' => '#/components/schemas/ApiErrorCode']],
+            'required' => ['code'],
+        ])
         ->and($schema)->toBe(['$ref' => '#/components/schemas/ForbiddenError']);
 });
 
-it('documents the validation error of a request with the rules each input can fail, read from the real answer', function () {
-    $fields = $this->schemas['StoreArticleValidationError']['properties']['fields'];
+it('documents the validation error as one schema for every request, in the format of the application', function () {
+    $schema = $this->schemas['UnprocessableContentError']['allOf'][1];
+    $shared = [CodedErrorsServiceProvider::CONTENT_TYPE => ['schema' => ['$ref' => '#/components/schemas/UnprocessableContentError']]];
 
-    expect($fields['properties']['title']['items']['enum'])->toEqualCanonicalizing(['required', 'string', 'max'])
-        ->and($fields['properties']['rating']['items']['enum'])->toEqualCanonicalizing(['integer', 'between'])
+    expect($this->document['paths']['/fixtures/articles/validated']['post']['responses']['422']['content'])->toBe($shared)
+        ->and($this->document['paths']['/fixtures/password']['put']['responses']['422']['content'])->toBe($shared)
+        ->and($schema['properties']['code'])->toBe(['type' => 'string', 'const' => 'unprocessable_content'])
+        // The inputs of a request are not named, and the rule an input failed is one of the rules of the API.
+        ->and($schema['properties']['fields'])->toBe([
+            'type' => 'object',
+            'additionalProperties' => ['type' => 'array', 'items' => ['$ref' => '#/components/schemas/ValidationRuleCode']],
+        ])
+        ->and(array_filter(array_keys($this->schemas), static fn (string $name): bool => str_ends_with($name, 'ValidationError')))->toBe([]);
+});
+
+it('lists the rules an input can fail: the ones of the requests, not every rule Laravel has', function () {
+    expect($this->schemas['ValidationRuleCode']['enum'])->toBe([
+        'between', 'confirmed', 'integer', 'max',
+        // This application answers the Password rule as itself, so that is what the document says.
+        'password',
+        'required',
         // A pattern rule fails under the code of each pattern, not under its class.
-        ->and($fields['properties']['slug']['items']['enum'])->toEqualCanonicalizing(['string', 'slug.characters', 'slug.start'])
-        ->and($fields['additionalProperties']['items'])->toBe(['type' => 'string', 'const' => 'string']);
+        'slug.characters', 'slug.start',
+        'string',
+    ]);
+});
+
+it('lists a requirement of a password as a rule an input can fail only when the application answers it', function () {
+    $password = $this->schemas['UpdatePasswordRequest']['properties']['password'];
+
+    // The checks a client makes itself stay with the input, whatever the application answers.
+    expect(array_column($password['x-rules'], 'code'))->toBe(['password.letters', 'password.mixed', 'password.numbers', 'password.symbols'])
+        ->and(array_filter($this->schemas['ValidationRuleCode']['enum'], static fn (string $code): bool => str_starts_with($code, 'password.')))->toBe([]);
 });
 
 it('matches what the application really answers', function () {
@@ -51,4 +89,16 @@ it('matches what the application really answers', function () {
         ->assertStatus(401)
         ->assertHeader('Content-Type', CodedErrorsServiceProvider::CONTENT_TYPE)
         ->assertExactJson(['code' => 'unauthorized']);
+
+    // And the answers fit the document, read through the base an error extends.
+    $this->assertDocumented($this->putJson('/api/fixtures/articles/1'), 'PUT', '/fixtures/articles/{article}');
+    $this->assertDocumented($this->postJson('/api/fixtures/articles/validated', []), 'POST', '/fixtures/articles/validated');
+
+    $this->assertDocumented(
+        $this->postJson('/api/fixtures/articles/validated', ['title' => 'A title', 'slug' => '1 Slug'])
+            ->assertStatus(422)
+            ->assertExactJson(['code' => 'unprocessable_content', 'fields' => ['slug' => ['slug.characters', 'slug.start']]]),
+        'POST',
+        '/fixtures/articles/validated',
+    );
 });

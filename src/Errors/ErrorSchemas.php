@@ -14,6 +14,9 @@ use Symfony\Component\HttpFoundation\Response;
  * An answer with one fixed value of its own (a `code`) is named after it (`two_factor_required` is
  * `TwoFactorRequiredError`). An answer without one (Laravel's `{ message }`) is named after its
  * status.
+ *
+ * What every error has in common is written once, as the base (`ApiError`); each error is written
+ * as the base and what it adds to it.
  */
 final class ErrorSchemas
 {
@@ -47,18 +50,28 @@ final class ErrorSchemas
     private array $descriptions = [];
 
     /**
-     * The validation errors of single requests, which are no part of the closed set.
+     * The rules an input can fail, as the validation errors of the document name them.
      *
      * @var array<string, true>
      */
-    private array $ofOneRequest = [];
+    private array $ruleCodes = [];
 
     /**
      * A path of the document, to ask the application about the errors any request can get.
      */
     public ?string $anyPath = null;
 
-    public function __construct(private readonly string $suffix) {}
+    /**
+     * @param  string  $baseName  the name of the schema of what every error has in common
+     * @param  string  $codesName  the name of the schema of the values that tell the errors apart
+     * @param  string  $ruleCodesName  the name of the schema of the rules an input can fail
+     */
+    public function __construct(
+        private readonly string $suffix,
+        private readonly string $baseName,
+        private readonly string $codesName,
+        private readonly string $ruleCodesName,
+    ) {}
 
     /**
      * @param  array<string, mixed>  $schema
@@ -88,17 +101,16 @@ final class ErrorSchemas
     }
 
     /**
-     * @param  array<string, mixed>  $schema
+     * Keeps the rules a validation error names, and answers the link to all of them.
+     *
+     * @param  list<string>  $codes
+     * @return array<string, string>
      */
-    public function addValidationOf(string $requestName, array $schema): string
+    public function ruleCodes(array $codes): array
     {
-        $name = $requestName.'Validation'.$this->suffix;
-        $this->put($name, $schema);
+        $this->ruleCodes += array_fill_keys($codes, true);
 
-        $this->ofOneRequest[$name] = true;
-        $this->descriptions[$name] = "A validation error of {$requestName}: its inputs and the rules each can fail.";
-
-        return $name;
+        return self::reference($this->ruleCodesName);
     }
 
     /**
@@ -120,55 +132,118 @@ final class ErrorSchemas
     }
 
     /**
+     * Every schema to write, by its name: each error, then the base they extend, the values that
+     * tell them apart and the rules an input can fail, when the errors have them.
+     *
      * @return array<string, array<string, mixed>>
      */
     public function all(): array
     {
+        $names = array_keys($this->schemas);
+        sort($names);
+
+        $discriminator = $names === [] ? null : $this->discriminator($names);
+        $base = $this->base($discriminator['propertyName'] ?? null);
+
         $all = [];
-        foreach ($this->schemas as $name => $schema) {
+        foreach ($names as $name) {
+            $schema = $base === null ? $this->schemas[$name] : $this->extending($base, $this->schemas[$name]);
             $all[$name] = ['description' => $this->descriptions[$name], ...$schema];
         }
 
-        ksort($all);
+        if ($base !== null) {
+            $all[$this->baseName] = ['description' => 'What every error the API answers has in common.', ...$base];
+        }
+
+        if ($discriminator !== null) {
+            $all[$this->codesName] = [
+                'description' => "The `{$discriminator['propertyName']}` of every error the API can answer, which a client switches on.",
+                'type' => 'string',
+                'enum' => array_keys($discriminator['mapping']),
+            ];
+        }
+
+        if ($this->ruleCodes !== []) {
+            $ruleCodes = array_map(strval(...), array_keys($this->ruleCodes));
+            sort($ruleCodes);
+
+            $all[$this->ruleCodesName] = [
+                'description' => 'The rules an input can fail, in the requests of this API.',
+                'type' => 'string',
+                'enum' => $ruleCodes,
+            ];
+        }
 
         return $all;
     }
 
-    /**
-     * Every error the API can answer, and the values that tell them apart.
-     *
-     * @return array{errors: array<string, mixed>, codes: array<string, mixed>|null}|null
-     */
-    public function closedSet(): ?array
-    {
-        $names = array_keys(array_diff_key($this->schemas, $this->ofOneRequest));
-        sort($names);
-
-        if ($names === []) {
-            return null;
-        }
-
-        $discriminator = $this->discriminator($names);
-
-        return [
-            'errors' => ['description' => 'Every error the API can answer.', ...$this->response($names)],
-            'codes' => $discriminator === null ? null : [
-                'description' => "The `{$discriminator['propertyName']}` of every error the API can answer, which a client switches on.",
-                'type' => 'string',
-                'enum' => array_keys($discriminator['mapping']),
-            ],
-        ];
-    }
-
     public function reset(): void
     {
-        $this->schemas = $this->descriptions = $this->ofOneRequest = [];
+        $this->schemas = $this->descriptions = $this->ruleCodes = [];
         $this->anyPath = null;
     }
 
     public static function reasonPhrase(int $status): ?string
     {
         return $status === 419 ? 'Page Expired' : (Response::$statusTexts[$status] ?? null);
+    }
+
+    /**
+     * The members every error has, each as wide as the errors make it. The member that tells the
+     * errors apart is one of them, and links to its values.
+     *
+     * @return array<string, mixed>|null  null when the errors have no member in common
+     */
+    private function base(?string $discriminating): ?array
+    {
+        $schemas = array_values($this->schemas);
+
+        if ($schemas === []) {
+            return null;
+        }
+
+        $shared = array_keys(array_intersect_key(...array_map(static fn (array $schema): array => $schema['properties'] ?? [], $schemas)));
+
+        if ($shared === []) {
+            return null;
+        }
+
+        $properties = [];
+        foreach ($shared as $member) {
+            $properties[$member] = $member === $discriminating
+                ? self::reference($this->codesName)
+                : SchemaFromSample::merge(array_map(static fn (array $schema): array => $schema['properties'][$member], $schemas));
+        }
+
+        $required = array_intersect($shared, ...array_map(static fn (array $schema): array => $schema['required'] ?? [], $schemas));
+
+        return array_filter(
+            ['type' => 'object', 'properties' => $properties, 'required' => array_values($required)],
+            static fn (mixed $member): bool => $member !== [],
+        );
+    }
+
+    /**
+     * An error as the base and what it adds: the members the base lacks or has wider (its own
+     * `code`). An error that adds nothing is the base under its own name.
+     *
+     * @param  array<string, mixed>  $base
+     * @param  array<string, mixed>  $schema
+     * @return array<string, mixed>
+     */
+    private function extending(array $base, array $schema): array
+    {
+        $own = array_filter([
+            ...$schema,
+            'properties' => array_filter(
+                $schema['properties'],
+                static fn (array $property, string $member): bool => $property !== ($base['properties'][$member] ?? null),
+                ARRAY_FILTER_USE_BOTH,
+            ),
+            'required' => array_values(array_diff($schema['required'] ?? [], $base['required'] ?? [])),
+        ], static fn (mixed $member): bool => $member !== []);
+
+        return ['allOf' => array_keys($own) === ['type'] ? [self::reference($this->baseName)] : [self::reference($this->baseName), $own]];
     }
 
     /**

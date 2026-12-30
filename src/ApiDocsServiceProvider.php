@@ -40,7 +40,12 @@ final class ApiDocsServiceProvider extends ServiceProvider
         $this->app->singleton(AppAnswers::class);
         $this->app->singleton(
             ErrorSchemas::class,
-            static fn (): ErrorSchemas => new ErrorSchemas((string) config('api-docs.errors.suffix', 'Error')),
+            static fn (): ErrorSchemas => new ErrorSchemas(
+                (string) config('api-docs.errors.suffix', 'Error'),
+                (string) config('api-docs.errors.base', 'ApiError'),
+                (string) config('api-docs.errors.codes', 'ApiErrorCode'),
+                (string) config('api-docs.errors.rule_codes', 'ValidationRuleCode'),
+            ),
         );
         $this->app->bind(
             SchemaFromSample::class,

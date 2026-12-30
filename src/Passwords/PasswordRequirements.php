@@ -62,16 +62,26 @@ final class PasswordRequirements implements RuleTransformer
             $schema->setAttribute('required', true);
         }
 
-        $rules = array_values(array_filter(
-            self::REQUIREMENTS,
-            static fn (string $property): bool => $properties->boolean($property) === true,
-            ARRAY_FILTER_USE_KEY,
-        ));
+        $rules = self::requirements($rule);
 
         if ($rules !== []) {
             $schema->setExtensionProperty('rules', $rules);
         }
 
         return $schema;
+    }
+
+    /**
+     * @return list<array{code: string, pattern: string}>
+     */
+    private static function requirements(NormalizedRule $rule): array
+    {
+        $properties = $rule->properties();
+
+        return array_values(array_filter(
+            self::REQUIREMENTS,
+            static fn (string $property): bool => $properties->boolean($property) === true,
+            ARRAY_FILTER_USE_KEY,
+        ));
     }
 }

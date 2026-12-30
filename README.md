@@ -32,9 +32,9 @@ php artisan vendor:publish --tag=api-docs-config
 | `middleware` | `Middleware` | The errors the middleware of a route throws: a throttle, a check of the application or of a package, the CSRF 419, the model-binding 404. Kept per route. |
 | `pagination` | `Pagination` | Named schemas for a paginated list (`PaginationLinks`, `PaginationMeta`, `Paginated<Resource>`). |
 | `passwords` | `Passwords` | What Laravel's `Password` rule asks of an input, also when it comes from `Password::defaults()`: `minLength`, `maxLength`, and one `x-rules` entry (a `code` and a `pattern`) per required kind of character. |
-| `patterns` | `Patterns` | The patterns of a validation rule that extends `PatternRule`: one `x-rules` entry (a `code` and a `pattern`) per pattern. See [A rule of coded patterns](#a-rule-of-coded-patterns). |
+| `patterns` | `Patterns` | The patterns a validation rule declares with `patterns()`: one `x-rules` entry (a `code` and a `pattern`) per pattern. See [A rule that declares its patterns](#a-rule-that-declares-its-patterns). |
 | `required_strings` | `RequiredStrings` | `minLength: 1` on a string input with the `required` rule, which Laravel fails on an empty string. A minimum the request states itself is kept; a `nullable` string is left alone. |
-| `errors` | `Errors`, `Validation` | The error responses, as the application really answers them. `Validation` holds the part for the validation error of a request. |
+| `errors` | `Errors`, `Validation` | The error responses, as the application really answers them. `Validation` holds the part for the validation error. |
 
 Each rule has a folder of its own, so the folder tells why a class is there. `Fortify` is named after the package it was written for; it reads any controller that answers through a contract of the container.
 
@@ -53,7 +53,7 @@ The package documents no security schemes: Scramble does. Its `security_strategy
 
 Nothing describes the shape of an error to this package. For each exception an operation can throw:
 
-1. a real exception is built: a class of its own without arguments, the framework's exceptions as the framework throws them, a validation error as the worst case of the request;
+1. a real exception is built: a class of its own without arguments, the framework's exceptions as the framework throws them, a validation error as the worst case of the request, one input that failed every rule of it, and Laravel's `Password` rule failed as Laravel reports it;
 2. the application's own exception handler renders it, with debug off;
 3. the answer is written down as a schema.
 
@@ -62,38 +62,34 @@ So an application that answers Laravel's `{ "message" }` is documented that way,
 - A value that looks like an identifier (`two_factor_required`) is a fixed value, unless it is the value of a member listed in `errors.free_text`.
 - An answer with one fixed value of its own is named after it (`TwoFactorRequiredError`); one without is named after its status.
 - Several errors of one status are a `oneOf`, discriminated by the member that is fixed and different in each.
+- A validation error is one schema for every operation, like any other error. It does not name the inputs of a request: what the answer holds for an input is `additionalProperties`.
+- `ValidationRuleCode` lists the rules an input can fail, and is the type of the rule in the validation error. It holds the rules of the requests of the document, not every rule Laravel has, each as the application answers it. Without a rule in the answer (Laravel's list of messages) it is not written.
+- Laravel's `Password` rule reports the requirements a password misses as messages of one failed rule. The application is shown exactly that. One that names each requirement gets `min`, `password.mixed` and the others in `ValidationRuleCode`; one that answers the rule gets `password`. The `x-rules` of the input are the same in both.
 - The description of an error is the first paragraph of the docblock of its exception class.
-- `ApiError` and `ApiErrorCode` are the closed set of every error and of the values that tell them apart.
+- `ApiError` is what every error has in common, written once: the members all of them have. Each error is written as `ApiError` and what it adds to it, its own `code` for example.
+- `ApiErrorCode` lists the values that tell the errors apart, and is the type of that member in `ApiError`. Without such a member (Laravel's `{ "message" }`) it is not written.
 - An exception that cannot be built without arguments keeps the response Scramble documents by itself.
 
-## A rule of coded patterns
+## A rule that declares its patterns
 
-A `regex:` rule is documented as one `pattern`, and a client that checks it can only say "invalid". `Igne\ApiDocs\Patterns\PatternRule` is a base class for a rule made of several patterns, each with a code and a message of its own:
+A `regex:` rule is documented as one `pattern`, and a client that checks it can only say "invalid". A rule made of several patterns, each with a code of its own, tells them with one public method. There is no class to extend and no interface to implement:
 
 ```php
-use Igne\ApiDocs\Patterns\Pattern;
-use Igne\ApiDocs\Patterns\PatternRule;
-
-final class PhoneNumber extends PatternRule
+/**
+ * @return list<array{code: string, pattern: string}>
+ */
+public function patterns(): array
 {
-    public function patterns(): array
-    {
-        return [
-            new Pattern('phone_number.prefix', '^(\+31|0)', __('validation.phone_number.prefix')),
-            new Pattern('phone_number.digits', '^\+?[0-9]+$', __('validation.phone_number.digits')),
-        ];
-    }
+    return [
+        ['code' => 'phone_number.prefix', 'pattern' => '^(\+31|0)'],
+        ['code' => 'phone_number.digits', 'pattern' => '^\+?[0-9]+$'],
+    ];
 }
 ```
 
-```php
-'phone_number' => ['required', 'string', new PhoneNumber],
-```
-
-- A pattern is written without delimiters and flags, in the syntax PHP and JavaScript share, so the server and a client check the same expression. It must be valid with the `u` flag too.
-- A pattern that does not match fails the input as a rule of its own, named by its code, as Laravel's `Password` rule fails `password.mixed`. `$validator->failed()` holds the codes, so the error answer of the application reports them like any other rule.
-- The message of a pattern is the fallback. A request that has a message for the code (`'phone_number.phone_number.prefix' => '...'`) keeps it.
-- In the document the input lists the patterns under `x-rules`, and the validation error of the request names the same codes:
+- An entry is an array with a `code` and a `pattern`, or an object with those two public properties. Anything else in an entry is ignored.
+- The rule fails the input under the code of each pattern the value does not match (`$validator->addFailure($attribute, 'phone_number.prefix')`), so the validation error of the application names the check.
+- In the document the input lists the patterns under `x-rules`, and `ValidationRuleCode` holds the same codes when the application answers the failed rule:
 
 ```json
 "phone_number": {
@@ -105,7 +101,11 @@ final class PhoneNumber extends PatternRule
 }
 ```
 
-`x-rules` is an extension: a generator does not read it by itself, the client does. A client reads every `x-rules` pattern with the `u` flag, as Laravel's `Password` rule reads its own: the password patterns are the rule's, with its Unicode classes (`\p{L}`, `\p{N}`), so `É` is a letter and `€` a symbol for the client as well. The rule validates the same with `patterns` turned off.
+- A pattern is written without delimiters and flags, in the syntax PHP and JavaScript share, so the server and a client check the same expression.
+
+`x-rules` is an extension: a generator does not read it by itself, the client does. A client reads every `x-rules` pattern with the `u` flag, as Laravel's `Password` rule reads its own: the password patterns are the rule's, with its Unicode classes (`\p{L}`, `\p{N}`), so `É` is a letter and `€` a symbol for the client as well.
+
+[`igne-agency/laravel-error-contract`](https://github.com/IGNE-Agency/laravel-error-contract) has a base class for such a rule, `PatternRule`, which validates the patterns and fails under their codes. This package does not refer to it: any rule with `patterns()` is documented.
 
 ## Rules for packages
 

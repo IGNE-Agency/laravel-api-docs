@@ -54,9 +54,20 @@ final class CodedErrorsServiceProvider extends ServiceProvider
                     : Str::slug($status === 419 ? 'Page Expired' : (Response::$statusTexts[$status] ?? 'Error'), '_'),
                 'message' => $ownClass ? $exception->getMessage() : null,
                 'fields' => $exception instanceof ValidationException
-                    ? array_map(static fn (array $rules): array => array_map(Str::snake(...), array_keys($rules)), $exception->validator->failed())
+                    ? array_map(self::codes(...), $exception->validator->failed())
                     : null,
             ]), $status, ['Content-Type' => self::CONTENT_TYPE]);
         });
+    }
+
+    /**
+     * A rule as its code: the name of a string rule, the class name of a rule object.
+     *
+     * @param  array<string, mixed>  $failedRules
+     * @return list<string>
+     */
+    private static function codes(array $failedRules): array
+    {
+        return array_map(static fn (string $rule): string => Str::snake(class_basename($rule)), array_keys($failedRules));
     }
 }
